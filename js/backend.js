@@ -1,4 +1,4 @@
-import { firebaseConfig } from './config.js?v=7dbbe448';
+import { firebaseConfig } from './config.js?v=0e022cf2';
 const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
 export const dayKey = (t = Date.now()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(t);
 

@@ -1,7 +1,7 @@
-import { createRoom, poseOf } from './room.js?v=7dbbe448';
-import { command, isRequest, aboutRoom } from './command.js?v=7dbbe448';
-import { OWNER_NAME, firebaseConfig } from './config.js?v=7dbbe448';
-import { connect as fire, dayKey } from './backend.js?v=7dbbe448';
+import { createRoom, poseOf } from './room.js?v=0e022cf2';
+import { command, isRequest, aboutRoom } from './command.js?v=0e022cf2';
+import { OWNER_NAME, firebaseConfig } from './config.js?v=0e022cf2';
+import { connect as fire, dayKey } from './backend.js?v=0e022cf2';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem('nowroom.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nowroom.' + k, v); } catch { /* 저장 불가 브라우저 */ } } };
