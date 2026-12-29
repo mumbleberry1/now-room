@@ -1,5 +1,5 @@
 import { firebaseConfig } from './config.js';
-const V = 'https://www.gstatic.com/firebasejs/12.0.0/';
+const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
 export const dayKey = (t = Date.now()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(t);
 
 export async function connect() {
