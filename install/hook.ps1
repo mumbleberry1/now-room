@@ -1,6 +1,7 @@
 # AI에 넣은 프롬프트를 받아 대기함에 적고, 보내는 일은 따로 띄운 창 없는 프로세스에 맡긴다.
 param([string]$Src, [string]$Ev)
 $ErrorActionPreference = 'Stop'
+if ($env:NOWROOM_SKIP) { if ($Src -ne 'claude') { '{}' }; exit 0 } # 방 꾸미기 AI가 쓴 프롬프트는 기록하지 않는다
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 try {
   $in = [Console]::OpenStandardInput(); $ms = New-Object IO.MemoryStream; $in.CopyTo($ms)

@@ -1,4 +1,5 @@
 import { createRoom, poseOf } from './room.js';
+import { command, isRequest } from './command.js';
 import { OWNER_NAME, firebaseConfig } from './config.js';
 import { connect as fire, dayKey } from './backend.js';
 
@@ -53,32 +54,35 @@ function setUp() {
 
 function enter(n) {
   name = n; $('#gate').hidden = true; $('#app').hidden = false;
-  const room = createRoom($('#room'), $('#bubbles'));
-  let me = {}, crowd = {}, lastSay = JSON.parse(store.get('say') || 'null');
+  const room = createRoom($('#room'), $('#bubbles'), () => api.now());
+  let me = {}, crowd = {}, deco = {}, names = {}, lastSay = JSON.parse(store.get('say') || 'null');
   const setPresence = api.enter(name, owner, !owner && lastSay && api.now() - lastSay.at < 180 * MIN ? { say: lastSay.say, sayAt: lastSay.at } : {});
 
   function paint() {
     const t = api.now(), last = me.last, people = [];
     const age = last ? t - last.at : Infinity, busy = Object.values(me.run || {}).some(at => t - at < 30 * MIN);
     let pose = 'roam', text = '';
-    if (last?.src === 'say' && age < 180 * MIN && !busy) { pose = poseOf(last.text); text = last.text; }
+    if (last?.src === 'say' && age < 60 * MIN && !busy) { pose = poseOf(last.text); text = age < 12 * MIN ? last.text : ''; }
     else if (last && last.src !== 'say' && age < 45e3) { pose = 'mic'; text = last.text; }
     else if (busy) { pose = 'watch'; text = last && age < 30 * MIN ? last.text : ''; }
     else if (age < 60 * MIN) { text = age < 10 * MIN ? last.text : ''; }
-    else if (age > 90 * MIN) pose = 'sleep';
+    else if (age > 90 * MIN) { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit' }).format(t); if (h >= 23 || h < 9) pose = 'sleep'; }
     people.push({ id: 'me', name: OWNER_NAME, me: true, pose, text });
-    const names = [];
+    const here = []; names = { [OWNER_NAME]: 'me' };
     for (const [uid, tabs] of Object.entries(crowd)) {
       const p = Object.values(tabs).sort((a, b) => (b.sayAt || 0) - (a.sayAt || 0) || b.at - a.at)[0];
-      if (!p) continue; names.push(p.me ? OWNER_NAME : p.name);
-      if (!p.me) { const fresh = p.say && t - p.sayAt < 180 * MIN; people.push({ id: uid, name: p.name, pose: fresh ? poseOf(p.say) : 'roam', text: fresh ? p.say : '' }); }
+      if (!p) continue; here.push(p.me ? OWNER_NAME : p.name);
+      if (!p.me) { names[p.name] = uid; const fresh = p.say && t - p.sayAt < 60 * MIN; people.push({ id: uid, name: p.name, pose: fresh ? poseOf(p.say) : 'roam', text: fresh && t - p.sayAt < 12 * MIN ? p.say : '' }); }
     }
     room.sync(people.slice(0, 12));
-    $('#online').textContent = `접속 ${names.length}명`;
-    $('#onlineList').replaceChildren(...names.map(x => el('li', '', x)));
+    $('#online').textContent = `접속 ${here.length}명`;
+    $('#onlineList').replaceChildren(...here.map(x => el('li', '', x)));
   }
   api.watchMe(v => { me = v; paint(); });
   api.watchPresence(v => { crowd = v; paint(); });
+  api.watchRoom(v => { deco = v; room.decorate(v); });
+  api.watchAsks(list => { const a = list.filter(x => api.now() - x.at < 5 * MIN).sort((x, y) => x.at - y.at)[0]; $('#making').hidden = !a || !awake(); if (a) $('#making').textContent = `${a.name}의 부탁 들어주는 중`; });
+  const awake = () => api.now() - (me.ai || 0) < 3 * MIN;
   setInterval(paint, 15e3);
 
   $('#sayForm').onsubmit = async e => {
@@ -86,13 +90,24 @@ function enter(n) {
     i.value = '';
     try {
       await api.say(name, text, owner);
+      order(text);
       if (!owner) { lastSay = { say: text, at: api.now() }; store.set('say', JSON.stringify(lastSay)); setPresence({ say: text, sayAt: lastSay.at }); }
     } catch { i.value = text; toast('남기지 못했습니다. 다시 눌러주세요.'); }
   };
-  logView(); menus();
+  // 말 속의 부탁: 아는 말이면 바로 바꾸고, 모르는 부탁은 AI에게 넘긴다
+  async function order(text) {
+    try {
+      const patch = command(text, { who: owner ? 'me' : api.uid, names, room: deco });
+      if (patch) return await api.decorate(patch);
+      if (!isRequest(text)) return;
+      await api.ask(name, text);
+      if (!awake()) toast('이 부탁은 방 꾸미기 AI가 켜지면 들어줍니다.');
+    } catch (x) { console.error(x); toast('방을 바꾸지 못했습니다. 다시 말해주세요.'); }
+  }
+  logView(e => room.wow(e.me ? 'me' : e.uid)); menus();
 }
 
-function logView() {
+function logView(onNew) {
   let day = dayKey(api.now()), today = day, days = [day], stop, first = true;
   const list = $('#list'), open = new Set();
   const label = d => { const n = Math.round((Date.parse(today) - Date.parse(d)) / 864e5), s = new Intl.DateTimeFormat('ko-KR', { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short' }).format(Date.parse(d)); return n === 0 ? '오늘' : n === 1 ? '어제' : s; };
@@ -104,11 +119,12 @@ function logView() {
     items.sort((a, b) => b.at - a.at);
     list.replaceChildren(...(items.length ? items.map(e => old.get(e.id) || row(e)) : [el('li', 'empty', day === today ? '오늘은 아직 기록이 없습니다.' : '남은 기록이 없습니다.')]));
     list.querySelectorAll('li[data-id]:not([data-ok])').forEach(li => { li.dataset.ok = 1; const p = li.querySelector('p'); if (p.scrollHeight > p.clientHeight + 2) { const b = el('button', 'more', '전체 보기'); b.type = 'button'; b.onclick = () => { b.textContent = p.classList.toggle('clip') ? '전체 보기' : '접기'; }; p.after(b); } });
+    if (!first) { const n = items.find(e => !had.has(e.id) && !e.auto && api.now() - e.at < 20e3); if (n) onNew(n); }
     if (!first && away) { list.scrollTop += list.scrollHeight - before; if (items.some(e => !had.has(e.id))) $('#toTop').hidden = false; }
     first = false;
   }
   function row(e) {
-    const mine = e.me === true, li = el('li', (mine ? 'mine' : '') + (e.auto ? ' auto' : '')); li.dataset.id = e.id;
+    const mine = e.me === true, li = el('li', (mine ? 'mine' : e.name === '방' ? 'house' : '') + (e.auto ? ' auto' : '')); li.dataset.id = e.id;
     const box = el('div'), h = el('div', 'head');
     h.append(el('span', 'who', mine ? OWNER_NAME : e.name));
     if (SRC[e.src]) h.append(el('span', 'src', `${SRC[e.src]}${e.auto ? ', AI끼리' : ''}${e.pc ? ', ' + e.pc : ''}`));

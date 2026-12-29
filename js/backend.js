@@ -29,6 +29,10 @@ export async function connect() {
       const t = now(), day = dayKey(t), id = String(t) + '-' + Math.random().toString(36).slice(2, 8), e = { uid, name, src: 'say', text, at: t, ...(me ? { me: true } : {}) };
       return D.update(at('/'), { [`log/${day}/${id}`]: e, [`days/${day}`]: true, ...(me ? { 'me/last': { src: 'say', text, at: t } } : {}) });
     },
+    watchRoom: cb => D.onValue(at('room'), s => cb(s.val() || {})),
+    watchAsks: cb => D.onValue(at('asks'), s => cb(Object.values(s.val() || {}))),
+    decorate: patch => D.update(at('room'), Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, k.startsWith('do/') && v ? { ...v, at: now() } : v]))),
+    ask: (name, text) => D.set(D.push(at('asks')), { uid, name, text, at: now() }),
     remove: (day, id) => D.remove(at(`log/${day}/${id}`)),
   };
 }

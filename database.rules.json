@@ -8,24 +8,38 @@
     },
     "secret": {
       ".write": "auth != null && !data.exists() && newData.exists()",
-      "invite": { ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 40" },
-      "owner": { ".validate": "newData.isString() && newData.val().length === 48" },
-      "$other": { ".validate": false }
+      "invite": {
+        ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 40"
+      },
+      "owner": {
+        ".validate": "newData.isString() && newData.val().length === 48"
+      },
+      "$other": {
+        ".validate": false
+      }
     },
     "members": {
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['code']) && newData.child('code').isString() && newData.child('code').val() === root.child('secret/invite').val()",
-        "code": { ".validate": true },
-        "$other": { ".validate": false }
+        "code": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "owners": {
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['key']) && newData.child('key').isString() && newData.child('key').val() === root.child('secret/owner').val()",
-        "key": { ".validate": true },
-        "$other": { ".validate": false }
+        "key": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "log": {
@@ -35,15 +49,33 @@
         "$id": {
           ".write": "auth != null && root.child('setup/done').val() === true && (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || (root.child('members/' + auth.uid + '/code').val() === root.child('secret/invite').val() && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('src').val() === 'say' && !newData.child('me').exists() && newData.child('text').val().length <= 200) || (data.child('uid').val() === auth.uid && !newData.exists()))))",
           ".validate": "newData.hasChildren(['uid', 'name', 'src', 'text', 'at'])",
-          "uid": { ".validate": "newData.val() === auth.uid" },
-          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12" },
-          "src": { ".validate": "newData.isString() && newData.val().matches(/^(say|claude|codex|gemini|antigravity)$/)" },
-          "pc": { ".validate": "newData.isString() && newData.val().length <= 30" },
-          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200000" },
-          "at": { ".validate": "newData.isNumber()" },
-          "me": { ".validate": "newData.val() === true" },
-          "auto": { ".validate": "newData.val() === true" },
-          "$other": { ".validate": false }
+          "uid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12"
+          },
+          "src": {
+            ".validate": "newData.isString() && newData.val().matches(/^(say|claude|codex|gemini|antigravity)$/)"
+          },
+          "pc": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200000"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "me": {
+            ".validate": "newData.val() === true"
+          },
+          "auto": {
+            ".validate": "newData.val() === true"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -63,12 +95,146 @@
       "$uid": {
         ".write": "auth != null && auth.uid === $uid && root.child('setup/done').val() === true && (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || root.child('members/' + auth.uid + '/code').val() === root.child('secret/invite').val())",
         "$tab": {
-          "name": { ".validate": "newData.isString() && newData.val().length <= 12" },
-          "say": { ".validate": "newData.isString() && newData.val().length <= 200" },
-          "sayAt": { ".validate": "newData.isNumber()" },
-          "at": { ".validate": "newData.isNumber()" },
-          "me": { ".validate": "root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val()" },
-          "$other": { ".validate": false }
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "say": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "sayAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "me": {
+            ".validate": "root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "room": {
+      ".read": "auth != null && root.child('setup/done').val() === true && (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || root.child('members/' + auth.uid + '/code').val() === root.child('secret/invite').val())",
+      ".write": "auth != null && root.child('setup/done').val() === true && (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || root.child('members/' + auth.uid + '/code').val() === root.child('secret/invite').val())",
+      "c": {
+        "$k": {
+          ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+        }
+      },
+      "hide": {
+        "$k": {
+          ".validate": "newData.val() === true"
+        }
+      },
+      "move": {
+        "$k": {
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= -400 && newData.val() <= 400"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= -400 && newData.val() <= 400"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "tv": {
+        ".validate": "newData.isBoolean()"
+      },
+      "light": {
+        ".validate": "newData.val() === 'off'"
+      },
+      "sky": {
+        ".validate": "newData.isString() && newData.val().matches(/^(day|night)$/)"
+      },
+      "weather": {
+        ".validate": "newData.isString() && newData.val().matches(/^(snow|rain|petal|heart|confetti)$/)"
+      },
+      "items": {
+        "$id": {
+          ".validate": "$id.matches(/^[a-z0-9_-]{1,40}$/) && newData.hasChildren(['name', 'px', 'pal', 'x', 'y'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "px": {
+            ".validate": "newData.isString() && newData.val().length <= 3200"
+          },
+          "pal": {
+            ".validate": "newData.isString() && newData.val().length <= 400"
+          },
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= -400 && newData.val() <= 400"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= -400 && newData.val() <= 400"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "act": {
+            ".validate": "newData.isString() && newData.val().matches(/^(still|bob|sway|wander)$/)"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "s": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3"
+          }
+        }
+      },
+      "wear": {
+        "$id": {
+          "shirt": {
+            ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+          },
+          "hair": {
+            ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-f]{6}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "do": {
+        "$id": {
+          "act": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "asks": {
+      ".read": "auth != null && root.child('setup/done').val() === true && (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || root.child('members/' + auth.uid + '/code').val() === root.child('secret/invite').val())",
+      "$id": {
+        ".write": "auth != null && root.child('setup/done').val() === true && (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || root.child('members/' + auth.uid + '/code').val() === root.child('secret/invite').val()) && (newData.exists() ? !data.exists() && newData.child('uid').val() === auth.uid : (root.child('owners/' + auth.uid + '/key').val() === root.child('secret/owner').val() || data.child('uid').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['uid', 'name', 'text', 'at'])",
+        "uid": {
+          ".validate": true
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

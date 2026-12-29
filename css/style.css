@@ -23,6 +23,8 @@ button{cursor:pointer}
 .av.me .n{background:var(--me)}
 .online,.menuBtn{position:absolute;top:16px;font:12px/1 var(--pix);background:var(--paper);border:2px solid var(--ink);padding:9px 12px}
 .online{left:16px}
+.making{position:absolute;top:16px;left:50%;transform:translateX(-50%);font:12px/1 var(--pix);background:#ffd84a;border:2px solid var(--ink);padding:9px 12px;white-space:nowrap}
+#list .house .who{color:var(--soft)}
 .menuWrap .menuBtn{right:16px}
 .pop{position:absolute;top:58px;right:16px;background:var(--paper);border:2px solid var(--ink);padding:6px;z-index:5;margin:0;list-style:none}
 .onlineList{right:auto;left:16px;padding:8px 14px}
