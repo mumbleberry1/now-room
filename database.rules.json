@@ -207,8 +207,80 @@
           "at": {
             ".validate": "newData.isNumber()"
           },
+          "sec": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7200"
+          },
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7200"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7200"
+          },
           "$other": {
             ".validate": false
+          }
+        }
+      },
+      "pat": {
+        "$k": {
+          "px": {
+            ".validate": "newData.isString() && newData.val().length <= 3200"
+          },
+          "pal": {
+            ".validate": "newData.isString() && newData.val().length <= 400"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "view": {
+        "px": {
+          ".validate": "newData.isString() && newData.val().length <= 3200"
+        },
+        "pal": {
+          ".validate": "newData.isString() && newData.val().length <= 400"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "picture": {
+        "px": {
+          ".validate": "newData.isString() && newData.val().length <= 3200"
+        },
+        "pal": {
+          ".validate": "newData.isString() && newData.val().length <= 400"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "gear": {
+        "$id": {
+          "$slot": {
+            ".validate": "$slot.matches(/^(head|body|hand)$/)",
+            "px": {
+              ".validate": "newData.isString() && newData.val().length <= 3200"
+            },
+            "pal": {
+              ".validate": "newData.isString() && newData.val().length <= 400"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       },

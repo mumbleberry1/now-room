@@ -37,6 +37,7 @@ try {
       Write-Host ''; Write-Host '  연결을 끊었습니다. 이 PC의 프롬프트는 더 이상 올라가지 않습니다.' -ForegroundColor Cyan; return
     }
   }
+  if ([string]$cfg.key -notmatch '^[0-9a-f]{48}$' -and $has) { try { $cfg.key = [string]([IO.File]::ReadAllText((Join-Path $root 'config.json')) | ConvertFrom-Json).key } catch { } }
   while ([string]$cfg.key -notmatch '^[0-9a-f]{48}$') {
     Write-Host '  사이트의 설정 > "내 다른 기기용 링크 복사"를 누른 뒤, 여기에 붙여넣고 Enter를 누르세요.'
     Write-Host '  (붙여넣기: 마우스 오른쪽 버튼)'

@@ -1,7 +1,7 @@
-import { createRoom, poseOf } from './room.js?v=e06bb992';
-import { command, isRequest } from './command.js?v=e06bb992';
-import { OWNER_NAME, firebaseConfig } from './config.js?v=e06bb992';
-import { connect as fire, dayKey } from './backend.js?v=e06bb992';
+import { createRoom, poseOf } from './room.js?v=ea4d6e91';
+import { command, isRequest } from './command.js?v=ea4d6e91';
+import { OWNER_NAME, firebaseConfig } from './config.js?v=ea4d6e91';
+import { connect as fire, dayKey } from './backend.js?v=ea4d6e91';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem('nowroom.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nowroom.' + k, v); } catch { /* 저장 불가 브라우저 */ } } };
@@ -81,7 +81,7 @@ function enter(n) {
   api.watchMe(v => { me = v; paint(); });
   api.watchPresence(v => { crowd = v; paint(); });
   api.watchRoom(v => { deco = v; room.decorate(v); });
-  api.watchAsks(list => { const a = list.filter(x => api.now() - x.at < 5 * MIN).sort((x, y) => x.at - y.at)[0]; $('#making').hidden = !a || !awake(); if (a) $('#making').textContent = `${a.name}의 부탁 들어주는 중`; });
+  api.watchAsks(list => { const a = list.filter(x => api.now() - x.at < 5 * MIN).sort((x, y) => x.at - y.at)[0]; $('#making').hidden = !a || !awake(); if (a) $('#making').textContent = `${a.name}의 말 듣는 중`; });
   const awake = () => api.now() - (me.ai || 0) < 3 * MIN;
   setInterval(paint, 15e3);
 
@@ -94,14 +94,14 @@ function enter(n) {
       if (!owner) { lastSay = { say: text, at: api.now() }; store.set('say', JSON.stringify(lastSay)); setPresence({ say: text, sayAt: lastSay.at }); }
     } catch { i.value = text; toast('남기지 못했습니다. 다시 눌러주세요.'); }
   };
-  // 말 속의 부탁: 아는 말이면 바로 바꾸고, 모르는 부탁은 AI에게 넘긴다
+  // 뜻이 분명한 말은 바로 바꾸고, 나머지는 모두 AI가 앞뒤 대화까지 읽고 판단한다
   async function order(text) {
     try {
       const patch = command(text, { who: owner ? 'me' : api.uid, names, room: deco });
       if (patch) return await api.decorate(patch);
-      if (!isRequest(text)) return;
+      if (!(me.aiV >= 2) && !isRequest(text)) return; // 옛 일꾼은 부탁만 알아듣는다
       await api.ask(name, text);
-      if (!awake()) toast('이 부탁은 방 꾸미기 AI가 켜지면 들어줍니다.');
+      if (!awake() && isRequest(text)) toast('이 부탁은 방 꾸미기 AI가 켜지면 들어줍니다.');
     } catch (x) { console.error(x); toast('방을 바꾸지 못했습니다. 다시 말해주세요.'); }
   }
   logView(e => room.wow(e.me ? 'me' : e.uid)); menus();

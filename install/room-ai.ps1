@@ -38,8 +38,14 @@ function Ask-Ai([string]$prompt) {
 }
 
 $things = 'sofa wall floor rug bed desk table mat door frame curtain plant shelf monitor'.Split(' ')
-$acts = 'dance jump stretch putt sweep water look read tv eat sit wave work sleep hug high talk'.Split(' ')
+$acts = 'dance jump stretch putt sweep water look read tv eat sit wave work sleep hug high talk pillow stand stop'.Split(' ')
 function Num($v, $lo, $hi, $def) { $n = 0.0; if ([double]::TryParse([string]$v, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$n)) { [int][Math]::Max($lo, [Math]::Min($hi, $n)) } else { $def } }
+function Art($o, $w, $h) {
+  $rows = @($o.rows | Where-Object { $null -ne $_ } | ForEach-Object { ([string]$_) -creplace '[^a-zA-Z0-9.]', '.' } | Select-Object -First $h | ForEach-Object { $_.Substring(0, [Math]::Min($w, $_.Length)) })
+  $pal = @(Props $o.pal | Where-Object { $_.Name -cmatch '^[a-zA-Z0-9]$' -and [string]$_.Value -match '^#[0-9a-fA-F]{6}$' } | Select-Object -First 40 | ForEach-Object { $_.Name + ([string]$_.Value).ToLower() })
+  $px = $rows -join '/'
+  if ($rows.Count -and $pal.Count -and $px.Length -le 3200) { @{ px = $px; pal = ($pal -join ',') } } else { $null }
+}
 function To-Patch($ops, $names) {
   $p = @{}; $n = 0
   foreach ($o in @($ops)) {
@@ -55,15 +61,18 @@ function To-Patch($ops, $names) {
       'sky' { $p['room/sky'] = $(if ($v -in 'day', 'night') { $v } else { $null }) }
       'weather' { $p['room/weather'] = $(if ($v -in 'snow', 'rain', 'petal', 'heart', 'confetti') { $v } else { $null }) }
       'wear' { $w = $names[[string]$o.who]; if ($w -and $hex -and [string]$o.part -in 'shirt', 'hair') { $p["room/wear/$w/$($o.part)"] = $v.ToLower() } }
-      'do' { $w = $names[[string]$o.who]; if ($w -and $acts -ccontains $v) { $p["room/do/$w"] = @{ act = $v; at = (Now) } } }
+      'do' { $w = $names[[string]$o.who]; if ($w -and $acts -ccontains $v) { $x = @{ act = $v; at = (Now); sec = (Num $o.sec 5 7200 45) }; if ($null -ne $o.x -and $null -ne $o.y) { $x.x = (Num $o.x 10 310 150); $x.y = (Num $o.y 100 195 150) }; $p["room/do/$w"] = $x } }
+      'pattern' { if ($t -cin 'wall', 'floor', 'rug', 'bed', 'sofa') { $p["room/pat/$t"] = (Art $o 48 48) } }
+      'view' { $p['room/view'] = (Art $o 56 40) }
+      'picture' { $p['room/picture'] = (Art $o 44 32) }
+      'gear' { $w = $names[[string]$o.who]; $slot = [string]$o.slot; if ($w -and $slot -cin 'head', 'body', 'hand') { $z = $(if ($slot -eq 'head') { Art $o 22 18 } elseif ($slot -eq 'body') { Art $o 18 17 } else { Art $o 12 16 }); if ($z) { $gn = ([string]$o.name).Trim(); if (-not $gn) { $gn = '옷' }; $z.name = $gn.Substring(0, [Math]::Min(20, $gn.Length)) }; $p["room/gear/$w/$slot"] = $z } }
       'remove' { if ([string]$o.id -cmatch '^[a-z0-9_-]{1,40}$') { $p["room/items/$($o.id)"] = $null } }
       'item' {
-        $rows = @($o.rows | ForEach-Object { ([string]$_) -creplace '[^a-zA-Z0-9.]', '.' } | Select-Object -First 48 | ForEach-Object { $_.Substring(0, [Math]::Min(64, $_.Length)) })
-        $pal = @(Props $o.pal | Where-Object { $_.Name -cmatch '^[a-zA-Z0-9]$' -and [string]$_.Value -match '^#[0-9a-fA-F]{6}$' } | Select-Object -First 30 | ForEach-Object { $_.Name + ([string]$_.Value).ToLower() })
-        $px = $rows -join '/'
-        if ([string]$o.id -cmatch '^[a-z0-9_-]{1,40}$' -and $rows.Count -and $pal.Count -and $px.Length -le 3200) {
+        $z = Art $o 64 48
+        if ([string]$o.id -cmatch '^[a-z0-9_-]{1,40}$' -and $z) {
           $nm = ([string]$o.name).Trim(); if (-not $nm) { $nm = '물건' }
-          $p["room/items/$($o.id)"] = @{ name = $nm.Substring(0, [Math]::Min(20, $nm.Length)); px = $px; pal = ($pal -join ','); x = (Num $o.x 0 320 160); y = (Num $o.y 10 200 170); s = (Num $o.s 1 3 1); act = $(if ([string]$o.act -in 'still', 'bob', 'sway', 'wander') { [string]$o.act } else { 'still' }); at = (Now) }
+          $z.name = $nm.Substring(0, [Math]::Min(20, $nm.Length)); $z.x = (Num $o.x 0 320 160); $z.y = (Num $o.y 10 200 170); $z.s = (Num $o.s 1 3 1); $z.at = (Now)
+          $z.act = $(if ([string]$o.act -in 'still', 'bob', 'sway', 'wander') { [string]$o.act } else { 'still' }); $p["room/items/$($o.id)"] = $z
         }
       }
     }
@@ -77,29 +86,45 @@ $beat = [long]0; $stop = Join-Path $root 'ai.stop'; $recent = New-Object Collect
 while (-not (Test-Path -LiteralPath $stop)) {
   try {
     $s = Get-Session
-    if ((Now) - $beat -gt 60000) { Patch $s @{ 'me/ai' = (Now) }; $beat = Now }
-    $list = @(Props (Invoke-Json 'GET' "$($cfg.db)/asks.json?auth=$($s.token)" $null) | Sort-Object { [long]$_.Value.at })
-    foreach ($e in $list) {
-      $q = $e.Value; $up = @{ "asks/$($e.Name)" = $null }; $say = ''
+    if ((Now) - $beat -gt 60000) { Patch $s @{ 'me/ai' = (Now); 'me/aiV' = 2 }; $beat = Now }
+    $asks = @(Props (Invoke-Json 'GET' "$($cfg.db)/asks.json?auth=$($s.token)" $null) | Sort-Object { [long]$_.Value.at })
+    if ($asks.Count) {
+      # 밀린 말은 한꺼번에 읽힌다. 앞뒤가 이어지는 부탁이 많고, 그래야 빨리 따라잡는다.
+      $asks = @($asks | Select-Object -First 12); $up = @{}; foreach ($e in $asks) { $up["asks/$($e.Name)"] = $null }
+      $fresh = @($asks | Where-Object { (Now) - [long]$_.Value.at -lt 86400000 }); $say = ''
       while ($recent.Count -and (Now) - $recent.Peek() -gt 3600000) { [void]$recent.Dequeue() }
-      if ((Now) - [long]$q.at -gt 86400000) { Patch $s $up; continue }
-      if ($recent.Count -ge 60) { $say = '한 시간에 60개까지만 들어줄 수 있어요. 조금 이따 다시 말해주세요.' }
-      else {
-        $recent.Enqueue((Now))
-        try {
-          $room = Invoke-Json 'GET' "$($cfg.db)/room.json?auth=$($s.token)" $null; $names = @{ '상현' = 'me' }
-          foreach ($u in (Props (Invoke-Json 'GET' "$($cfg.db)/presence.json?auth=$($s.token)" $null))) { foreach ($tab in (Props $u.Value)) { if (-not $tab.Value.me) { $names[[string]$tab.Value.name] = $u.Name } } }
-          $items = @(Props $room.items | ForEach-Object { '{0} ({1}) x{2} y{3}' -f $_.Name, $_.Value.name, $_.Value.x, $_.Value.y })
-          $state = @{ '색' = $room.c; '치운 것' = @(Props $room.hide | ForEach-Object { $_.Name }); '옮긴 것' = $room.move; '물건' = $items; '티비' = $room.tv; '불' = $room.light; '날씨' = $room.weather; '지금 있는 사람' = @($names.Keys) } | ConvertTo-Json -Depth 5 -Compress
-          $ans = Ask-Ai ($guide + "`n`n지금 방: " + $state + "`n말한 사람: " + (ConvertTo-Json -InputObject ([string]$q.name)) + "`n한 말: " + (ConvertTo-Json -InputObject ([string]$q.text)))
-          $more = To-Patch $ans.ops $names; foreach ($k in $more.Keys) { $up[$k] = $more[$k] }
-          $say = ([string]$ans.say).Trim()
-          if (-not $say) { $say = $(if ($more.Count) { '바꿔봤어요!' } else { '이건 방에서 할 수 없는 일이에요.' }) }
-        } catch { Note $_.Exception.Message; $say = '이번 부탁은 실패했어요. 다시 한 번 말해주세요.' }
+      if ($fresh.Count -and $recent.Count -ge 200) { $say = '한 시간에 200번까지만 들을 수 있어요. 조금 이따 다시 말해주세요.' }
+      elseif ($fresh.Count) {
+        $recent.Enqueue((Now)); $why = ''
+        $room = Invoke-Json 'GET' "$($cfg.db)/room.json?auth=$($s.token)" $null; $names = @{ '상현' = 'me' }
+        foreach ($u in (Props (Invoke-Json 'GET' "$($cfg.db)/presence.json?auth=$($s.token)" $null))) { foreach ($tab in (Props $u.Value)) { if (-not $tab.Value.me) { $names[[string]$tab.Value.name] = $u.Name } } }
+        foreach ($e in $fresh) { $n = [string]$e.Value.name; if ($n -and -not $names.ContainsKey($n)) { $names[$n] = [string]$e.Value.uid } }
+        $today = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
+        $talk = @(Props (Invoke-Json 'GET' "$($cfg.db)/log/$today.json?orderBy=%22%24key%22&limitToLast=40&auth=$($s.token)" $null) | Where-Object { $_.Value.src -eq 'say' } | Sort-Object { [long]$_.Value.at } | Select-Object -Last 16 | ForEach-Object { '{0}: {1}' -f $_.Value.name, $_.Value.text })
+        $items = @(Props $room.items | ForEach-Object { '{0} ({1}) x{2} y{3}' -f $_.Name, $_.Value.name, $_.Value.x, $_.Value.y })
+        $gear = @(foreach ($w in (Props $room.gear)) { foreach ($g in (Props $w.Value)) { '{0} {1}: {2}' -f @($names.Keys | Where-Object { $names[$_] -eq $w.Name })[0], $g.Name, $g.Value.name } })
+        $state = @{ '색' = $room.c; '치운 것' = @(Props $room.hide | ForEach-Object { $_.Name }); '옮긴 것' = $room.move; '물건' = $items; '걸친 것' = $gear; '무늬 있는 곳' = @(Props $room.pat | ForEach-Object { $_.Name }); '창밖을 새로 그렸나' = [bool]$room.view; '액자를 새로 그렸나' = [bool]$room.picture; '티비' = $room.tv; '불' = $room.light; '날씨' = $room.weather; '사람' = @($names.Keys) } | ConvertTo-Json -Depth 5 -Compress
+        $new = @($fresh | ForEach-Object { '{0}: {1}' -f $_.Value.name, $_.Value.text })
+        $msg = $guide + "`n`n지금 방: " + $state + "`n`n지금까지 나눈 말(오래된 것부터, '방'은 너의 대답): " + (ConvertTo-Json -InputObject $talk -Compress) + "`n`n새로 들어온 말(이것만 처리한다): " + (ConvertTo-Json -InputObject $new -Compress)
+        for ($try = 1; $try -le 2; $try++) {
+          try {
+            $ans = Ask-Ai $msg; $more = To-Patch $ans.ops $names; foreach ($k in $more.Keys) { $up[$k] = $more[$k] }
+            $say = ([string]$ans.say).Trim(); if (-not $say -and @($more.Keys | Where-Object { $_ -notlike 'room/do/*' -and $_ -notlike 'room/gear/*' }).Count) { $say = '바꿔봤어요!' }
+            $why = ''; break
+          } catch { $why = $_.Exception.Message; Note $why }
+        }
+        if ($why) { $say = '이번 부탁은 실패했어요. 다시 한 번 말해주세요.'; $up['me/aiErr'] = $why.Substring(0, [Math]::Min(200, $why.Length)) }
       }
-      $s = Get-Session; $t = Now; $day = [DateTimeOffset]::FromUnixTimeMilliseconds($t).ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
-      $up["log/$day/$t-room"] = @{ uid = $s.uid; name = '방'; src = 'say'; text = $say.Substring(0, [Math]::Min(200, $say.Length)); at = $t }; $up["days/$day"] = $true; $up['me/ai'] = $t
-      Patch $s $up
+      $s = Get-Session; $t = Now; $up['me/ai'] = $t; $beat = $t
+      if ($say) {
+        $day = [DateTimeOffset]::FromUnixTimeMilliseconds($t).ToOffset([TimeSpan]::FromHours(9)).ToString('yyyy-MM-dd')
+        $up["log/$day/$t-room"] = @{ uid = $s.uid; name = '방'; src = 'say'; text = $say.Substring(0, [Math]::Min(200, $say.Length)); at = $t }; $up["days/$day"] = $true
+      }
+      try { Patch $s $up } catch {
+        # 그림 하나가 규칙에 걸려 통째로 거절되면, 말은 지우고 알려서 같은 말을 끝없이 되풀이하지 않는다
+        Note $_.Exception.Message; $few = @{ 'me/ai' = (Now) }; foreach ($e in $asks) { $few["asks/$($e.Name)"] = $null }
+        $few["log/$today/$t-room"] = @{ uid = $s.uid; name = '방'; src = 'say'; text = '그림이 방에 안 들어가요. 조금 다르게 말해주세요.'; at = $t }; Patch $s $few
+      }
     }
   } catch {
     Note $_.Exception.Message
@@ -107,5 +132,5 @@ while (-not (Test-Path -LiteralPath $stop)) {
     if (-not $Once) { Start-Sleep -Seconds 20 }
   }
   if ($Once) { break }
-  Start-Sleep -Seconds 4
+  Start-Sleep -Seconds 2
 }

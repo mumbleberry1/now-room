@@ -1,5 +1,5 @@
 // 도트 방. 초당 8장만 그리고, 탭이 가려지면 멈춘다. 행동은 서버 시각으로 정해서 보는 사람마다 같은 장면이 나온다.
-import { parse } from './sprites.js?v=e06bb992';
+import { parse } from './sprites.js?v=ea4d6e91';
 const W = 320, H = 216, FLOOR = 92, SLOT = 14e3;
 export const POSES = [
   ['sleep', /잠|자는|잘게|자러|취침|졸|낮잠|누워|누웠|쉬는|쉴|sleep/i],
@@ -25,7 +25,7 @@ const rnd = n => { let x = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b); x ^= x >
 const hash = s => [...s].reduce((v, ch) => (v * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
 export function createRoom(canvas, layer, now = Date.now) {
-  const c = canvas.getContext('2d'), actors = new Map(), sprites = new Map();
+  const c = canvas.getContext('2d'), actors = new Map(), sprites = new Map(), arts = new Map();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   c.imageSmoothingEnabled = false;
   const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
@@ -36,30 +36,36 @@ export function createRoom(canvas, layer, now = Date.now) {
   const shown = k => !R.hide?.[k];
   const night = () => { if (R.sky) return R.sky === 'night'; const h = new Date().getHours(); return h < 6 || h >= 19; };
 
+  // AI가 그린 그림 조각은 한 번만 만들어 두고 다시 쓴다
+  const art = o => { if (!o?.px) return null; const k = o.px + o.pal; let v = arts.get(k); if (!v) { if (arts.size > 80) arts.clear(); v = parse(o); arts.set(k, v); } return v; };
+  const tile = (g, k, x, y, w, h) => { const a = art(R.pat?.[k]); if (!a) return; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); for (let j = y; j < y + h; j += a.height) for (let i = x; i < x + w; i += a.width) g.drawImage(a, i, j); g.restore(); };
+
   const FURN = {
     window(g) {
       const h = new Date().getHours(), n = night(), dusk = !R.sky && (h === 18 || h === 6), k = col('curtain');
       r(g, 116, 14, 62, 46, k); r(g, 119, 17, 56, 40, n ? '#16224a' : dusk ? '#f0a077' : '#bfe3f5');
       if (n) { r(g, 158, 22, 8, 8, '#f7e9b0'); r(g, 156, 21, 6, 6, '#16224a'); [[126, 24], [136, 38], [150, 28], [168, 44], [130, 48]].forEach(p => r(g, p[0], p[1], 1, 1, '#fff')); }
       else { r(g, 126, 26, 16, 4, '#fff'); r(g, 130, 23, 8, 3, '#fff'); r(g, 154, 36, 14, 4, '#fff'); }
+      const v = art(R.view); if (v) { g.imageSmoothingEnabled = false; g.drawImage(v, 119, 17, 56, 40); }
       if (R.c?.curtain) { r(g, 110, 10, 74, 4, shade(k, .75)); [[112, 0], [170, 0]].forEach(([x]) => { r(g, x, 14, 12, 50, k); for (let i = 2; i < 12; i += 4) r(g, x + i, 14, 1, 50, shade(k, .82)); }); }
     },
     shelf(g) { const k = col('shelf'); r(g, 14, 22, 34, 3, k); r(g, 14, 42, 34, 3, k); ['#c93562', '#f1c453', '#2c9170', '#f3f0e6', '#2f7fb8', '#7b5cc4'].forEach((b, i) => { r(g, 16 + i * 5, 12 + (i % 3), 4, 10 - (i % 3), b); r(g, 40 - i * 4, 33 + (i % 2), 3, 9 - (i % 2), b); }); },
-    frame(g) { r(g, 226, 18, 26, 20, col('frame')); r(g, 228, 20, 22, 16, '#dff0e4'); r(g, 228, 30, 22, 6, '#5da271'); r(g, 241, 23, 1, 9, '#fff'); r(g, 242, 23, 5, 3, '#c93562'); },
+    frame(g) { r(g, 226, 18, 26, 20, col('frame')); r(g, 228, 20, 22, 16, '#dff0e4'); r(g, 228, 30, 22, 6, '#5da271'); r(g, 241, 23, 1, 9, '#fff'); r(g, 242, 23, 5, 3, '#c93562'); const v = art(R.picture); if (v) { g.imageSmoothingEnabled = false; g.drawImage(v, 228, 20, 22, 16); } },
     door(g) { const k = col('door'); r(g, 286, 34, 28, FLOOR - 34, shade(k, .8)); r(g, 289, 37, 22, FLOOR - 37, k); r(g, 305, 64, 3, 3, '#f1c453'); },
-    rug(g) { const k = col('rug'); r(g, 142, 146, 74, 34, shade(k, 1.5)); r(g, 145, 149, 68, 28, k); },
+    rug(g) { const k = col('rug'); r(g, 142, 146, 74, 34, shade(k, 1.5)); r(g, 145, 149, 68, 28, k); tile(g, 'rug', 145, 149, 68, 28); },
     mat(g) { const k = col('mat'); r(g, 88, 168, 44, 16, shade(k, .85)); r(g, 90, 170, 40, 12, k); },
-    bed(g) { const k = col('bed'); r(g, 160, 78, 60, 30, '#6f4630'); r(g, 162, 80, 56, 22, '#fff'); r(g, 178, 80, 40, 24, k); r(g, 178, 80, 3, 24, shade(k, 1.5)); r(g, 164, 83, 11, 14, '#e6ecf6'); },
-    sofa(g) { const k = col('sofa'), a = shade(k, .83), b = shade(k, .69); r(g, 236, 98, 54, 16, a); r(g, 236, 112, 54, 14, k); r(g, 232, 104, 7, 24, b); r(g, 287, 104, 7, 24, b); r(g, 262, 112, 1, 12, a); },
+    bed(g) { const k = col('bed'); r(g, 160, 78, 60, 30, '#6f4630'); r(g, 162, 80, 56, 22, '#fff'); r(g, 178, 80, 40, 24, k); tile(g, 'bed', 181, 80, 37, 24); r(g, 178, 80, 3, 24, shade(k, 1.5)); r(g, 164, 83, 11, 14, '#e6ecf6'); },
+    sofa(g) { const k = col('sofa'), a = shade(k, .83), b = shade(k, .69); r(g, 236, 98, 54, 16, a); r(g, 236, 112, 54, 14, k); tile(g, 'sofa', 239, 98, 48, 28); r(g, 232, 104, 7, 24, b); r(g, 287, 104, 7, 24, b); r(g, 262, 112, 1, 12, a); },
     plant(g) { const k = col('plant'); r(g, 226, 88, 6, 7, '#c4603c'); r(g, 224, 78, 4, 9, shade(k, .85)); r(g, 229, 75, 4, 12, k); },
   };
   const at = (g, k, fn) => { if (!shown(k)) return; const [x, y] = off(k); g.save(); g.translate(x, y); fn(g); g.restore(); };
   function paintBg() {
-    const k = new Date().getHours() + JSON.stringify([R.c, R.hide, R.move, R.sky]); if (k === key) return; key = k;
+    const k = new Date().getHours() + JSON.stringify([R.c, R.hide, R.move, R.sky, R.pat, R.view, R.picture]); if (k === key) return; key = k;
     const g = bg.getContext('2d'), n = night(), w = shade(col('wall'), n ? .65 : 1), f = shade(col('floor'), n ? .8 : 1);
-    r(g, 0, 0, W, FLOOR, w); for (let x = 0; x < W; x += 16) r(g, x, 0, 1, FLOOR, shade(w, .93)); r(g, 0, FLOOR - 5, W, 5, shade(w, .74));
+    r(g, 0, 0, W, FLOOR, w); if (R.pat?.wall) tile(g, 'wall', 0, 0, W, FLOOR - 5); else for (let x = 0; x < W; x += 16) r(g, x, 0, 1, FLOOR, shade(w, .93)); r(g, 0, FLOOR - 5, W, 5, shade(w, .74));
     r(g, 0, FLOOR, W, H - FLOOR, f);
     for (let y = FLOOR, i = 0; y < H; y += 12, i++) { r(g, 0, y, W, 1, shade(f, .86)); for (let x = (i % 2) * 34; x < W; x += 68) r(g, x, y, 1, 12, shade(f, .86)); }
+    tile(g, 'floor', 0, FLOOR, W, H - FLOOR);
     FURN.window(g); ['shelf', 'frame', 'door', 'rug', 'mat', 'bed', 'sofa', 'plant'].forEach(k => at(g, k, FURN[k]));
   }
   function desk(using) {
@@ -76,7 +82,7 @@ export function createRoom(canvas, layer, now = Date.now) {
   const table = () => at(c, 'table', () => { const d = col('table'), e = shade(d, .8); r(c, 158, 160, 42, 5, d); r(c, 158, 165, 42, 2, e); r(c, 161, 167, 3, 11, e); r(c, 194, 167, 3, 11, e); });
 
   function icon(name, x, y) { const [k, px] = ICON[name]; px.split('/').forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'a') { r(c, x + i, y + j, 1, 1, k); } }); }
-  const EMO = { talk: ['dots', 'note', 'dots', 'heart', 'bang'], hug: ['heart'], dance: ['note'], work: ['drop'], sweep: ['drop', 'note'], look: ['dots'], putt: ['star', 'dots'], high: ['star'], water: ['note'], jump: ['star'] };
+  const EMO = { talk: ['dots', 'note', 'dots', 'heart', 'bang'], hug: ['heart'], dance: ['note'], work: ['drop'], sweep: ['drop', 'note'], look: ['dots'], putt: ['star', 'dots'], high: ['star'], pillow: ['star', 'heart'], water: ['note'], jump: ['star'] };
 
   function person(a) {
     const x = Math.round(a.x), y = Math.round(a.y), t = tick + a.seed, p = a.moving ? 'walk' : a.act, f = a.dir, m4 = t % 4, m8 = t % 8;
@@ -100,6 +106,8 @@ export function createRoom(canvas, layer, now = Date.now) {
     else if (sit && !chair) { r(c, x - 5, top + 20, 10, 3, pants); r(c, x - 5, top + 22, 3, 5, pants); r(c, x + 2, top + 22, 3, 5, pants); }
     else if (!chair) { const k = p === 'dance' ? (m4 < 2 ? 1 : -1) : step; r(c, x - 5, top + 20, 4, 6 - (k > 0 ? 2 : 0), pants); r(c, x + 1, top + 20, 4, 6 - (k < 0 ? 2 : 0), pants); }
     r(c, X - 6, top + 11 + bob, 12, 10 - bob, S);
+    const gear = R.gear?.[a.id] || {}, put = (o, w, h, gx, gy) => { const v = art(o); if (!v) return; if (f < 0) { c.save(); c.translate(gx + w, gy); c.scale(-1, 1); c.drawImage(v, 0, 0); c.restore(); } else c.drawImage(v, gx, gy); };
+    if (gear.body) put(gear.body, 18, 17, X - 9, top + 10);
     const hy = top + bob, hx = X + (p === 'stretch' ? sway : 0);
     r(c, hx - 6, hy, 12, 11, skin); r(c, hx - 7, hy - 2, 14, 5, hr);
     if (back) r(c, hx - 7, hy, 14, a.long ? 13 : 9, hr);
@@ -124,10 +132,13 @@ export function createRoom(canvas, layer, now = Date.now) {
     else if (p === 'wave') { arm(-1, 0); r(c, X + 6 + (m4 < 2 ? 0 : 2), ay - 5, 3, 6, S); hand(X + 6 + (m4 < 2 ? 0 : 3), ay - 7); }
     else if (p === 'hug') { r(c, f > 0 ? X + 3 : X - 9, ay + 1, 7, 3, S); r(c, f > 0 ? X + 9 : X - 10, ay + 1, 2, 3, skin); }
     else if (p === 'water') { arm(-f, 0); r(c, f > 0 ? X + 6 : X - 10, ay, 5, 3, S); const wx = f > 0 ? X + 10 : X - 17; r(c, wx, ay - 2, 7, 6, '#e8b23a'); r(c, f > 0 ? wx + 7 : wx - 3, ay - 1, 3, 2, '#e8b23a'); for (let i = 0; i < 3; i++) r(c, (f > 0 ? wx + 10 : wx - 4) + (i % 2), ay + 2 + ((t * 2 + i * 4) % 11), 1, 2, '#a9e6ff'); }
+    else if (p === 'pillow') { const u = m8 < 4 === f > 0, px = f > 0 ? X + 5 : X - 16; arm(f, u ? -5 : 0, 5); r(c, px, u ? ay - 12 : ay - 2, 11, 8, '#fff'); r(c, px + 1, u ? ay - 11 : ay - 1, 9, 6, '#dfe7f3'); if (m8 === 4 || m8 === 0) for (let i = 0; i < 4; i++) r(c, X + f * (14 + i * 3), ay - 8 + (i * 5) % 11, 2, 1, '#fff'); }
     else if (p === 'sweep') { const k = [0, 3, 6, 3][Math.floor(t / 2) % 4]; arm(-1, 0, 5); arm(1, 0, 5); for (let i = 0; i < 18; i++) r(c, X + 7 + Math.round(i * k / 18), ay - 4 + i, 1, 1, '#d9b27c'); r(c, X + 4 + k, y - 1, 8, 3, '#f1c453'); if (k === 6) r(c, X + 15, y - 2, 2, 1, '#fff'); }
     else if (p === 'putt') { const k = t % 24, sw = k < 8 ? -Math.floor(k / 3) : k < 11 ? 3 : 1; r(c, X - 5, ay + 1, 10, 3, S); r(c, X - 2, ay + 4, 4, 2, skin); for (let i = 0; i < 9; i++) r(c, X + Math.round(sw * i / 5), ay + 5 + i, 1, 1, '#dfe3ea'); r(c, X + sw * 2 - 1, y - 1, 5, 2, '#5a6884'); const bx = k < 9 ? 6 : Math.min(38, 6 + (k - 9) * 4); if (bx < 38) r(c, x + bx, y, 2, 2, '#fff'); r(c, x + 36, y, 6, 2, '#1c2944'); r(c, x + 39, y - 14, 1, 14, '#fff'); r(c, x + 40, y - 14, 6, 4, '#d8344f'); }
     else if (low) { arm(-1, 0, 5); arm(1, 0, 5); }
     else { arm(-1, step > 0 ? 1 : 0, 7); arm(1, step < 0 ? 1 : 0, 7); if (p === 'talk' && m8 < 4) hand(f > 0 ? X + 8 : X - 11, ay + 1); if (p === 'out') r(c, X + 5, ay + 7, 6, 6, '#c4603c'); }
+    if (gear.head) put(gear.head, 22, 18, hx - 11, hy - 6);
+    if (gear.hand) { const v = art(gear.hand); if (v) put(gear.hand, v.width, v.height, Math.round(X + 9 * f - v.width / 2), ay + 9 - v.height); }
     if (p === 'eat') { r(c, x - 5, y - 1, 10, 3, '#fff'); r(c, x - 4, y - 3, 8, 2, '#f1c453'); if (t % 6 < 3) r(c, x + 1, y - 7, 1, 3, '#fff'); }
     const e = a.wow > tick ? ['bang'] : !a.moving && EMO[p];
     if (e && (a.wow > tick || t % 22 < 14)) icon(e[Math.floor(t / 22) % e.length], hx + 9, hy - 3 - (t % 22 < 14 ? Math.floor((t % 22) / 4) : 0));
@@ -153,22 +164,22 @@ export function createRoom(canvas, layer, now = Date.now) {
   function decide() {
     const T = now(), slot = Math.floor(T / SLOT), list = [...actors.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
     list.forEach(a => {
-      const o = R.do?.[a.id], live = o && T - o.at < 45e3 && T - o.at > -5e3; a.pair = null; a.order2 = live ? o.act : null;
+      const o = R.do?.[a.id], live = o && o.act !== 'stop' && T - o.at < (o.sec || 45) * 1e3 && T - o.at > -5e3; a.pair = null; a.order2 = live ? o.act : null;
       const z = rnd(slot * 131 + a.n);
       if (live) a.next = o.act;
       else if (['mic', 'watch', 'sleep', 'out'].includes(a.pose)) a.next = a.pose;
       else if (a.pose !== 'roam' && z < .55) a.next = a.pose;
       else { a.next = FREE[Math.floor(rnd(slot * 977 + a.n * 3) * FREE.length)]; if (a.next === 'water' && !shown('plant')) a.next = 'walk'; }
     });
-    const want = list.find(a => ['hug', 'high', 'talk'].includes(a.order2));
-    const free = list.filter(a => a === want || (!a.order2 && (want ? a.pose !== 'out' : !['mic', 'watch', 'sleep', 'out'].includes(a.pose))));
+    const want = list.find(a => ['hug', 'high', 'talk', 'pillow'].includes(a.order2));
+    const free = list.filter(a => a === want || ((!a.order2 || a.order2 === want?.order2) && (want ? a.pose !== 'out' : !['mic', 'watch', 'sleep', 'out'].includes(a.pose))));
     if (free.length > 1 && (want || rnd(slot * 53) < .34)) {
-      const i = want ? free.indexOf(want) : slot % free.length, a = free[i], b = free[(i + 1) % free.length], act = want ? want.order2 : PAIR[Math.floor(rnd(slot * 17) * PAIR.length)], px = 128 + Math.floor(rnd(slot * 5) * 3) * 50, g = act === 'hug' ? 6 : act === 'high' ? 9 : 12;
+      const i = want ? free.indexOf(want) : slot % free.length, a = free[i], b = free[(i + 1) % free.length], act = want ? want.order2 : PAIR[Math.floor(rnd(slot * 17) * PAIR.length)], px = 128 + Math.floor(rnd(slot * 5) * 3) * 50, g = act === 'hug' ? 6 : act === 'high' ? 9 : act === 'pillow' ? 15 : 12;
       a.next = b.next = act; a.pair = [px - g, 146, 1]; b.pair = [px + g, 146, -1];
     } else if (want) want.next = 'wave';
     list.forEach(a => {
       if (a.act !== a.next || a.slot !== slot) { a.act = a.next; a.slot = slot; }
-      a.goal = a.pair || spotOf(a, a.act) || (a.act === 'jump' || a.act === 'wave' ? a.goal || [150, 150] : [56 + rnd(slot * 7 + a.n) * 200, 134 + rnd(slot * 11 + a.n) * 54]);
+      const o = R.do?.[a.id]; a.goal = a.pair || (a.order2 && Number.isFinite(o?.x) && [o.x, Math.max(100, o.y)]) || spotOf(a, a.act) || (a.act === 'jump' || a.act === 'wave' ? a.goal || [150, 150] : [56 + rnd(slot * 7 + a.n) * 200, 134 + rnd(slot * 11 + a.n) * 54]);
     });
   }
   function move(a) {
