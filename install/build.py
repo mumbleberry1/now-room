@@ -2,6 +2,7 @@
 """install/*.ps1 을 더블클릭용 파일 하나(setup.cmd.txt)로 묶는다."""
 import base64, pathlib
 d = pathlib.Path(__file__).parent
+VER = (d / 'VERSION').read_text().strip()
 b = lambda n: base64.b64encode(b'\xef\xbb\xbf' + (d / n).read_text('utf-8').replace('\n', '\r\n').encode()).decode()
 # cmd가 읽는 줄은 모두 영문이어야 한다. 아래쪽 본문은 PowerShell이 UTF-8로 읽는다.
 head = '''@echo off
@@ -18,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 $cfg = '__CONFIG__' | ConvertFrom-Json
 $root = Join-Path $env:LOCALAPPDATA 'NowRoom'
-$files = @{ 'hook.ps1' = '%HOOK%'; 'send.ps1' = '%SEND%'; 'install.ps1' = '%INST%'; 'common.ps1' = '%COMM%'; 'room-ai.ps1' = '%AI%'; 'room-ai.txt' = '%GUIDE%' }
+$files = @{ 'hook.ps1' = '%HOOK%'; 'send.ps1' = '%SEND%'; 'install.ps1' = '%INST%'; 'common.ps1' = '%COMM%'; 'room-ai.ps1' = '%AI%'; 'room-ai.txt' = '%GUIDE%'; 'VERSION' = '%VERF%' }
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 function Stop-RoomAi {
   Remove-ItemProperty -Path $runKey -Name 'NowRoomAi' -ErrorAction SilentlyContinue
@@ -26,7 +27,7 @@ function Stop-RoomAi {
   Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*NowRoom*room-ai.ps1*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 try {
-  Write-Host ''; Write-Host '  지금 뭐 해 - PC 연결' -ForegroundColor Cyan; Write-Host ''
+  Write-Host ''; Write-Host '  지금 뭐 해 - PC 연결  버전 %VER%' -ForegroundColor Cyan; Write-Host ''
   $has = Test-Path -LiteralPath (Join-Path $root 'config.json')
   if ($has) {
     $a = Read-Host '  이미 연결된 PC입니다. 다시 연결하려면 Enter, 연결을 끊으려면 0'
@@ -72,8 +73,9 @@ try {
     if (-not (Test-Path $runKey)) { [void](New-Item -Path $runKey -Force) }
     Set-ItemProperty -Path $runKey -Name 'NowRoomAi' -Value ('powershell.exe ' + $arg)
     Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList $arg
+    $cx = (Get-Command codex -CommandType Application -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath (Join-Path $env:APPDATA 'npm\codex.cmd'))
     $cl = (Get-Command claude -CommandType Application -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\claude.exe'))
-    if ($cl) { Write-Host '  방 꾸미기 AI: 켜짐 (윈도우에 로그인하면 자동으로 켜집니다)' -ForegroundColor Green } else { Write-Host '  방 꾸미기 AI: 켰지만 이 PC에서 클로드 코드를 찾지 못했습니다. 설치하고 로그인해야 작동합니다.' -ForegroundColor Yellow }
+    if ($cl) { Write-Host '  방 꾸미기 AI: 켜짐, 버전 %VER% (윈도우에 로그인하면 자동으로 켜집니다)' -ForegroundColor Green; Write-Host ('  일꾼: 클로드 + ' + $(if ($cx) { '코덱스' } else { '클로드 하나 더 (코덱스를 찾지 못했습니다)' })) -ForegroundColor Green } else { Write-Host '  방 꾸미기 AI: 켰지만 이 PC에서 클로드 코드를 찾지 못했습니다. 설치하고 로그인해야 작동합니다.' -ForegroundColor Yellow }
   }
   Write-Host ''
   if ($sent -eq 0) {
@@ -83,5 +85,5 @@ try {
   } else { Write-Host '  설정은 했지만 사이트에 연결하지 못했습니다. 인터넷을 확인하고 다시 실행해 주세요.' -ForegroundColor Yellow }
 } catch { Write-Host ''; Write-Host ('  설치하지 못했습니다: ' + $_.Exception.Message) -ForegroundColor Red }
 '''
-out = head + body.replace('%HOOK%', b('hook.ps1')).replace('%SEND%', b('send.ps1')).replace('%INST%', b('install.ps1')).replace('%COMM%', b('common.ps1')).replace('%AI%', b('room-ai.ps1')).replace('%GUIDE%', b('room-ai.txt'))
+out = head.replace('title now-room', 'title now-room v' + VER) + body.replace('%VER%', VER).replace('%VERF%', base64.b64encode(VER.encode()).decode()).replace('%HOOK%', b('hook.ps1')).replace('%SEND%', b('send.ps1')).replace('%INST%', b('install.ps1')).replace('%COMM%', b('common.ps1')).replace('%AI%', b('room-ai.ps1')).replace('%GUIDE%', b('room-ai.txt'))
 (d / 'setup.cmd.txt').write_text(out, 'utf-8', newline='\n')

@@ -29,6 +29,7 @@ button{cursor:pointer}
 .pop{position:absolute;top:58px;right:16px;background:var(--paper);border:2px solid var(--ink);padding:6px;z-index:5;margin:0;list-style:none}
 .onlineList{right:auto;left:16px;padding:8px 14px}
 .pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;white-space:nowrap}
+.pop .ver{margin:0;padding:8px 12px;color:var(--soft);font-size:13px;border-bottom:1px solid var(--line)}
 .pop button:hover{background:#e6ecf6}
 .say{position:absolute;left:16px;right:16px;bottom:16px;display:flex;max-width:620px;margin:0 auto;border:2px solid var(--ink);background:#fff}
 .say input{flex:1;min-width:0;border:0;padding:12px 14px;background:none;font-size:16px}

@@ -1,7 +1,7 @@
-import { createRoom, poseOf } from './room.js?v=0e022cf2';
-import { command, isRequest, aboutRoom } from './command.js?v=0e022cf2';
-import { OWNER_NAME, firebaseConfig } from './config.js?v=0e022cf2';
-import { connect as fire, dayKey } from './backend.js?v=0e022cf2';
+import { createRoom, poseOf } from './room.js?v=f9c6f642';
+import { command, isRequest, aboutRoom } from './command.js?v=f9c6f642';
+import { OWNER_NAME, firebaseConfig } from './config.js?v=f9c6f642';
+import { connect as fire, dayKey } from './backend.js?v=f9c6f642';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem('nowroom.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nowroom.' + k, v); } catch { /* 저장 불가 브라우저 */ } } };
@@ -107,7 +107,7 @@ function enter(n) {
       if (!awake() && isRequest(text)) toast('이 부탁은 방 꾸미기 AI가 켜지면 들어줍니다.');
     } catch (x) { console.error(x); toast('방을 바꾸지 못했습니다. 다시 말해주세요.'); }
   }
-  logView(e => room.wow(e.me ? 'me' : e.uid)); menus();
+  logView(e => room.wow(e.me ? 'me' : e.uid)); menus(() => ({ on: awake(), info: me.aiInfo || `v${me.aiV || 1}` }));
 }
 
 // 앱이 프롬프트에 붙인 안내문과 하위 에이전트 보고는 보여주지 않는다
@@ -151,7 +151,7 @@ function logView(onNew) {
   go(day);
 }
 
-function menus() {
+function menus(status) {
   const pair = (b, p) => { b.onclick = e => { e.stopPropagation(); const o = p.hidden; document.querySelectorAll('.pop').forEach(x => { x.hidden = true; }); p.hidden = !o; b.setAttribute('aria-expanded', o); }; };
   pair($('#online'), $('#onlineList')); pair($('#menuBtn'), $('#menu'));
   document.addEventListener('click', () => document.querySelectorAll('.pop').forEach(x => { x.hidden = true; }));
@@ -159,6 +159,7 @@ function menus() {
   const item = (t, fn) => { const b = el('button', '', t); b.type = 'button'; b.onclick = fn; $('#menu').append(b); };
   const base = location.origin + location.pathname;
   const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { toast('복사하지 못했습니다. 브라우저의 복사 권한을 확인해 주세요.'); } };
+  if (owner) { const v = el('p', 'ver'); $('#menu').append(v); $('#menuBtn').addEventListener('click', () => { const on = status().on; v.textContent = `방 AI: ${on ? status().info : '꺼짐'}`; }); }
   if (!owner) return item('닉네임 바꾸기', () => { store.set('name', ''); location.reload(); });
   item('초대 링크 복사', () => copy(`${base}#c=${encodeURIComponent(store.get('code') || '')}`, '초대 링크를 복사했습니다.'));
   item('내 다른 기기용 링크 복사', () => copy(`${base}#k=${store.get('key')}&c=${encodeURIComponent(store.get('code') || '')}`, '복사했습니다. 주인 권한이 들어 있으니 본인만 쓰세요.'));
@@ -167,7 +168,7 @@ function menus() {
       const t = await (await fetch('install/setup.cmd.txt', { cache: 'no-store' })).text();
       const cfg = { key: store.get('key'), api: firebaseConfig.apiKey, db: firebaseConfig.databaseURL };
       const s = t.replace('__CONFIG__', JSON.stringify(cfg)).replace(/\r?\n/g, '\r\n');
-      const a = el('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'application/octet-stream' })); a.download = 'now-room-setup.cmd'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+      const a = el('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'application/octet-stream' })); a.download = `now-room-setup-v${(await (await fetch('install/VERSION', { cache: 'no-store' })).text()).trim()}.cmd`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
     } catch { toast('설치 파일을 받지 못했습니다. 다시 눌러주세요.'); }
   });
 }

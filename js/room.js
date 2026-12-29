@@ -1,5 +1,5 @@
 // 도트 방. 초당 8장만 그리고, 탭이 가려지면 멈춘다. 행동은 서버 시각으로 정해서 보는 사람마다 같은 장면이 나온다.
-import { parse } from './sprites.js?v=0e022cf2';
+import { parse } from './sprites.js?v=f9c6f642';
 const W = 320, H = 216, FLOOR = 92, SLOT = 14e3;
 export const POSES = [
   ['sleep', /잠|자는|잘게|자러|취침|졸|낮잠|누워|누웠|쉬는|쉴|sleep/i],
@@ -82,7 +82,7 @@ export function createRoom(canvas, layer, now = Date.now) {
   const table = () => at(c, 'table', () => { const d = col('table'), e = shade(d, .8); r(c, 158, 160, 42, 5, d); r(c, 158, 165, 42, 2, e); r(c, 161, 167, 3, 11, e); r(c, 194, 167, 3, 11, e); });
 
   function icon(name, x, y) { const [k, px] = ICON[name]; px.split('/').forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === 'a') { r(c, x + i, y + j, 1, 1, k); } }); }
-  const EMO = { talk: ['dots', 'note', 'dots', 'heart', 'bang'], hug: ['heart'], dance: ['note'], work: ['drop'], sweep: ['drop', 'note'], look: ['dots'], putt: ['star', 'dots'], high: ['star'], pillow: ['star', 'heart'], water: ['note'], jump: ['star'] };
+  const EMO = { talk: ['dots', 'note', 'dots', 'heart', 'bang'], hug: ['heart'], dance: ['note'], work: ['drop'], sweep: ['drop', 'note'], look: ['dots'], putt: ['star', 'dots'], high: ['star'], pillow: ['star', 'heart'], water: ['note'], jump: ['star'], smile: ['note', 'star'], love: ['heart'], cry: ['drop'], angry: ['bang'] };
 
   function person(a) {
     const x = Math.round(a.x), y = Math.round(a.y), t = tick + a.seed, p = a.moving ? 'walk' : a.act, f = a.dir, m4 = t % 4, m8 = t % 8;
@@ -113,11 +113,14 @@ export function createRoom(canvas, layer, now = Date.now) {
     if (back) r(c, hx - 7, hy, 14, a.long ? 13 : 9, hr);
     else {
       r(c, f > 0 ? hx - 7 : hx + 5, hy, 2, a.long ? 13 : 7, hr); if (a.long) r(c, f > 0 ? hx + 6 : hx - 7, hy, 1, 12, hr);
-      const e = f > 0 ? 1 : -1, happy = p === 'hug' || p === 'dance' || p === 'high';
+      const e = f > 0 ? 1 : -1, happy = ['hug', 'dance', 'high', 'smile', 'pillow'].includes(p);
       if (happy) [[-4, 1], [1, 1]].forEach(([k]) => { r(c, hx + k + e, hy + 6, 1, 1, '#1c2944'); r(c, hx + k + 1 + e, hy + 5, 1, 1, '#1c2944'); r(c, hx + k + 2 + e, hy + 6, 1, 1, '#1c2944'); });
+      else if (p === 'love') { [-4, 1].forEach(k => { r(c, hx + k + e, hy + 4, 1, 2, '#ff4f7a'); r(c, hx + k + 2 + e, hy + 4, 1, 2, '#ff4f7a'); r(c, hx + k + 1 + e, hy + 5, 1, 2, '#ff4f7a'); }); }
+      else if (p === 'cry') { [-3, 2].forEach(k => { r(c, hx + k + e, hy + 6, 2, 1, '#1c2944'); r(c, hx + k + e, hy + 7 + t % 4, 1, 2, '#6fc3f0'); }); }
+      else if (p === 'angry') { [-3, 2].forEach(k => r(c, hx + k + e, hy + 5, 2, 2, '#1c2944')); r(c, hx - 4 + e, hy + 3, 2, 1, '#1c2944'); r(c, hx - 2 + e, hy + 4, 1, 1, '#1c2944'); r(c, hx + 3 + e, hy + 3, 2, 1, '#1c2944'); r(c, hx + 2 + e, hy + 4, 1, 1, '#1c2944'); }
       else if (t % 31) { r(c, hx - 3 + e, hy + 5, 2, 2, '#1c2944'); r(c, hx + 2 + e, hy + 5, 2, 2, '#1c2944'); }
       r(c, hx - 4 + e, hy + 8, 1, 1, '#e59a86'); r(c, hx + 4 + e, hy + 8, 1, 1, '#e59a86');
-      const mouth = p === 'mic' ? [3, t % 3 ? 2 : 1] : p === 'eat' ? [2, m4 < 2 ? 1 : 2] : p === 'talk' ? (Math.floor(t / 6) % 2 === (f > 0 ? 0 : 1) ? [2, t % 3 ? 2 : 1] : null) : happy ? [2, 1] : null;
+      const mouth = p === 'mic' ? [3, t % 3 ? 2 : 1] : p === 'eat' ? [2, m4 < 2 ? 1 : 2] : p === 'talk' ? (Math.floor(t / 6) % 2 === (f > 0 ? 0 : 1) ? [2, t % 3 ? 2 : 1] : null) : p === 'smile' ? [4, 2] : happy ? [2, 1] : p === 'cry' || p === 'angry' ? [2, 1] : null;
       if (mouth) r(c, hx - 1 + e, hy + 8, mouth[0], mouth[1], '#8e2f3b');
     }
     const ay = hy + 12, arm = (side, dy, h = 6) => { const ax = side < 0 ? X - 9 : X + 6; r(c, ax, ay + dy, 3, h, S); return ax; };
@@ -179,7 +182,7 @@ export function createRoom(canvas, layer, now = Date.now) {
     } else if (want) want.next = 'wave';
     list.forEach(a => {
       if (a.act !== a.next || a.slot !== slot) { a.act = a.next; a.slot = slot; }
-      const o = R.do?.[a.id]; a.goal = a.pair || (a.order2 && Number.isFinite(o?.x) && [o.x, Math.max(100, o.y)]) || spotOf(a, a.act) || (a.act === 'jump' || a.act === 'wave' ? a.goal || [150, 150] : [56 + rnd(slot * 7 + a.n) * 200, 134 + rnd(slot * 11 + a.n) * 54]);
+      const o = R.do?.[a.id]; a.goal = a.pair || (a.order2 && Number.isFinite(o?.x) && [o.x, Math.max(100, o.y)]) || spotOf(a, a.act) || (['jump', 'wave', 'smile', 'love', 'cry', 'angry'].includes(a.act) ? a.goal || [150, 150] : [56 + rnd(slot * 7 + a.n) * 200, 134 + rnd(slot * 11 + a.n) * 54]);
     });
   }
   function move(a) {
