@@ -1,5 +1,5 @@
 // 도트 방. 초당 8장만 그리고, 탭이 가려지면 멈춘다. 행동은 서버 시각으로 정해서 보는 사람마다 같은 장면이 나온다.
-import { parse } from './sprites.js?v=12a451ca';
+import { parse } from './sprites.js?v=5f2f73d7';
 const W = 320, H = 216, FLOOR = 92, SLOT = 14e3;
 export const POSES = [
   ['sleep', /잠|자는|잘게|자러|취침|졸|낮잠|누워|누웠|쉬는|쉴|sleep/i],

@@ -1,7 +1,7 @@
-import { createRoom, poseOf } from './room.js?v=12a451ca';
-import { command, isRequest } from './command.js?v=12a451ca';
-import { OWNER_NAME, firebaseConfig } from './config.js?v=12a451ca';
-import { connect as fire, dayKey } from './backend.js?v=12a451ca';
+import { createRoom, poseOf } from './room.js?v=5f2f73d7';
+import { command, isRequest, aboutRoom } from './command.js?v=5f2f73d7';
+import { OWNER_NAME, firebaseConfig } from './config.js?v=5f2f73d7';
+import { connect as fire, dayKey } from './backend.js?v=5f2f73d7';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem('nowroom.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nowroom.' + k, v); } catch { /* 저장 불가 브라우저 */ } } };
@@ -95,11 +95,14 @@ function enter(n) {
     } catch { i.value = text; toast('남기지 못했습니다. 다시 눌러주세요.'); }
   };
   // 뜻이 분명한 말은 바로 바꾸고, 나머지는 모두 AI가 앞뒤 대화까지 읽고 판단한다
+  let asked = 0;
   async function order(text) {
     try {
       const patch = command(text, { who: owner ? 'me' : api.uid, names, room: deco });
       if (patch) return await api.decorate(patch);
       if (!(me.aiV >= 2) && !isRequest(text)) return; // 옛 일꾼은 부탁만 알아듣는다
+      if (owner && !aboutRoom(text) && api.now() - asked > 3 * MIN) return; // 방금 한 부탁을 고쳐 말하는 동안은 짧은 말도 보낸다
+      if (owner && aboutRoom(text)) asked = api.now();
       await api.ask(name, text);
       if (!awake() && isRequest(text)) toast('이 부탁은 방 꾸미기 AI가 켜지면 들어줍니다.');
     } catch (x) { console.error(x); toast('방을 바꾸지 못했습니다. 다시 말해주세요.'); }

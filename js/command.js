@@ -1,5 +1,5 @@
 // 방 안에서 한 말을 바로 알아듣는 부분. 못 알아들은 부탁은 null과 함께 isRequest로 구분해 AI에게 넘긴다.
-import { LIB } from './sprites.js?v=12a451ca';
+import { LIB } from './sprites.js?v=5f2f73d7';
 const COLOR = [
   ['#e23d3d', /빨강|빨간|뻘건|레드|붉은/], ['#ee8a2f', /주황|오렌지/], ['#f4cd3c', /노랑|노란|노랗|옐로/], ['#9ccf45', /연두/], ['#3f9d5a', /초록|녹색|그린/],
   ['#8cc8f0', /하늘색|하늘빛/], ['#24407e', /남색|네이비|곤색/], ['#3b74d6', /파랑|파란|파랗|블루/], ['#8a5fd0', /보라|퍼플/], ['#f28db0', /분홍|핑크/],
@@ -18,6 +18,8 @@ export const isRequest = t => ASK.test(t.trim()) || ASK.test(bare(t)) || /(있�
 
 // 아는 낱말만으로 된 말인지. 조금이라도 다른 뜻이 섞이면 AI가 판단하게 넘긴다.
 const KNOWN = new RegExp([...COLOR.map(c => c[1].source), ...Object.values(THINGS).map(r => r.source), ...Object.values(ADD).map(r => r.source), ...DO.map(d => d[1].source), '춰|내리게|내려|오게|눈|비|벚꽃잎?|꽃잎|하트|폭죽|꽃가루|뿌려|날려|그치게|그만 ?내리|불|조명|전등|밤|낮|옷|셔츠|상의|머리', '색깔|색상|컬러|색', '#[0-9a-fA-F]{6}', '바꿔|바꾸|칠해|치워|없애|버려|넣어|놔|놓아|놓|달아|데려와|데려다|키우자|추가해?|만들어|갖다|돌려놔|꺼|끄|켜|빼|해봐|봐|해|하고|주라|줄래|주세요|줘|고', '원래대로|초기화|처음으로|다시|그리고|이제|좀|저거|이거|인지|여기|저기|크리스마스|귀여운|예쁜|한 ?마리|두 ?마리|마리|한 ?개|개|하나|아바타|얘들|너희|너|나|내|제|방|안에|안|의|말고|아니|알림왔어요', '으로|로|을|를|은|는|이|가|도|에|야|아'].join('|'), 'gi');
+// 방 이야기인지. 상현의 말은 쭈댕에게 공유하려는 것이 대부분이라 이런 말만 AI에게 보낸다.
+export const aboutRoom = t => isRequest(t) && !/[?？]\s*$/.test(t) || (Object.values(THINGS).some(r => r.test(t)) || /창밖|무늬|배경|원피스|모자|아바타/.test(t)) && /(로|으로|게|말고|처럼|색)[\s!~.]*$/.test(t);
 function plain(t, names) {
   let s = t; for (const n of Object.keys(names).sort((a, b) => b.length - a.length)) s = s.split(n).join(' ');
   return !s.replace(KNOWN, '').replace(/[\s,.!?~^ㅋㅎㅠㅜ]/g, '');
