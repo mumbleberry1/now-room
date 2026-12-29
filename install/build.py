@@ -37,6 +37,13 @@ try {
       Write-Host ''; Write-Host '  연결을 끊었습니다. 이 PC의 프롬프트는 더 이상 올라가지 않습니다.' -ForegroundColor Cyan; return
     }
   }
+  while ([string]$cfg.key -notmatch '^[0-9a-f]{48}$') {
+    Write-Host '  사이트의 설정 > "내 다른 기기용 링크 복사"를 누른 뒤, 여기에 붙여넣고 Enter를 누르세요.'
+    Write-Host '  (붙여넣기: 마우스 오른쪽 버튼)'
+    $l = Read-Host '  링크'
+    if ($l -match '[#&]k=([0-9a-f]{48})(?![0-9a-f])') { $cfg.key = $Matches[1] } else { Write-Host '  주인 링크가 아닙니다. 초대 링크가 아니라 "내 다른 기기용 링크"인지 확인해 주세요.' -ForegroundColor Yellow }
+    Write-Host ''
+  }
   $old = $null; if ($has) { try { $old = ([IO.File]::ReadAllText((Join-Path $root 'config.json')) | ConvertFrom-Json).pc } catch { } }
   $guess = if ($old) { $old } else { switch -Regex ($env:COMPUTERNAME) { 'localmain' { '로컬메인' } 'localsub' { '로컬서브' } default { '랩톱' } } }
   $pc = (Read-Host "  이 PC의 이름 (그냥 Enter = $guess)").Trim(); if (-not $pc) { $pc = $guess }
