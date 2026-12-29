@@ -27,7 +27,7 @@ function Start-Tool($path, $arguments) {
   if ($path -like '*.cmd') { $i.FileName = $env:ComSpec; $i.Arguments = '/d /c call "' + $path + '" ' + $arguments } else { $i.FileName = $path; $i.Arguments = $arguments }
   $i.WorkingDirectory = $work; $i.UseShellExecute = $false; $i.CreateNoWindow = $true
   $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true; $i.RedirectStandardError = $true; $i.StandardOutputEncoding = $u8; $i.StandardErrorEncoding = $u8
-  $i.EnvironmentVariables['NOWROOM_SKIP'] = '1'; $i.EnvironmentVariables['MAX_THINKING_TOKENS'] = '0'
+  $i.EnvironmentVariables['NOWROOM_SKIP'] = '1'; $i.EnvironmentVariables['MAX_THINKING_TOKENS'] = '0'; $i.EnvironmentVariables['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
   $p = [Diagnostics.Process]::Start($i)
   @{ p = $p; err = $p.StandardError.ReadToEndAsync(); line = $p.StandardOutput.ReadLineAsync() }
 }

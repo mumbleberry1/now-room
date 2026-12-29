@@ -23,12 +23,31 @@ if ($Test) { [Console]::OutputEncoding = $u8; $x = New-Object IO.StreamReader([C
 
 . (Join-Path $root 'common.ps1')
 
+# 방 꾸미기 AI를 맡은 PC에서 일꾼이 꺼져 있으면 다시 켠다. ai.restart 파일이 있으면 새 버전으로 바꿔 켠다.
+function Start-RoomAi {
+  $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+  if (-not (Get-ItemProperty -Path $key -Name 'NowRoomAi' -ErrorAction SilentlyContinue)) { return }
+  $again = Join-Path $root 'ai.restart'; $stopFile = Join-Path $root 'ai.stop'; $swap = Test-Path -LiteralPath $again
+  $one = New-Object Threading.Mutex($false, 'NowRoomAiStart'); $ok = $false
+  try { $ok = $one.WaitOne(0) } catch [Threading.AbandonedMutexException] { $ok = $true }
+  if (-not $ok) { return }
+  try {
+    if ($swap) { [IO.File]::WriteAllText($stopFile, '') }
+    $m = New-Object Threading.Mutex($false, 'NowRoomAi'); $free = $false
+    try { $free = $m.WaitOne($(if ($swap) { 200000 } else { 0 })) } catch [Threading.AbandonedMutexException] { $free = $true }
+    if ($free) { $m.ReleaseMutex() }
+    $m.Dispose()
+    if ($swap) { Remove-Item -LiteralPath $stopFile, $again -Force -ErrorAction SilentlyContinue }
+    if ($free) { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ('-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f (Join-Path $root 'room-ai.ps1')); Start-Sleep -Seconds 3 }
+  } finally { $one.ReleaseMutex() }
+}
+
 $lock = New-Object Threading.Mutex($false, 'NowRoomSend'); $held = $false
 try {
   try { $held = $lock.WaitOne(60000) } catch [Threading.AbandonedMutexException] { $held = $true }
   if (-not $held) { exit 0 }
   $files = @(Get-ChildItem -LiteralPath (Join-Path $root 'queue') -Filter '*.json' | Sort-Object Name)
-  if (-not $files.Count) { exit 0 }
+  if (-not $files.Count) { return }
   $s = Get-Session; $again = $true
   for ($i = 0; $i -lt $files.Count; $i++) {
     $f = $files[$i]; $e = [IO.File]::ReadAllText($f.FullName, $u8) | ConvertFrom-Json
@@ -53,5 +72,9 @@ try {
   }
 } catch {
   try { Add-Content -LiteralPath (Join-Path $root 'error.log') -Value ('{0} send {1}' -f (Get-Date -Format s), ($_.Exception.Message -replace '(auth|key)=[^&\s]+', '$1=...')) -Encoding UTF8 } catch { }
-  exit 1
-} finally { if ($held) { $lock.ReleaseMutex() } }
+  $script:failed = 1
+} finally {
+  if ($held) { $lock.ReleaseMutex() }
+  if ($env:ComSpec) { try { Start-RoomAi } catch { } }
+}
+if ($script:failed) { exit 1 }
