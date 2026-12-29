@@ -65,7 +65,7 @@ function To-Patch($ops, $names) {
       'pattern' { if ($t -cin 'wall', 'floor', 'rug', 'bed', 'sofa') { $p["room/pat/$t"] = (Art $o 48 48) } }
       'view' { $p['room/view'] = (Art $o 56 40) }
       'picture' { $p['room/picture'] = (Art $o 44 32) }
-      'gear' { $w = $names[[string]$o.who]; $slot = [string]$o.slot; if ($w -and $slot -cin 'head', 'body', 'hand') { $z = $(if ($slot -eq 'head') { Art $o 22 18 } elseif ($slot -eq 'body') { Art $o 18 17 } else { Art $o 12 16 }); if ($z) { $gn = ([string]$o.name).Trim(); if (-not $gn) { $gn = '옷' }; $z.name = $gn.Substring(0, [Math]::Min(20, $gn.Length)) }; $p["room/gear/$w/$slot"] = $z } }
+      'gear' { $w = $names[[string]$o.who]; $slot = [string]$o.slot; if ($w -and $slot -cin 'head', 'body', 'hand') { $z = $(if ($slot -eq 'head') { Art $o 22 34 } elseif ($slot -eq 'body') { Art $o 18 17 } else { Art $o 12 16 }); if ($z) { $gn = ([string]$o.name).Trim(); if (-not $gn) { $gn = '옷' }; $z.name = $gn.Substring(0, [Math]::Min(20, $gn.Length)) }; $p["room/gear/$w/$slot"] = $z } }
       'remove' { if ([string]$o.id -cmatch '^[a-z0-9_-]{1,40}$') { $p["room/items/$($o.id)"] = $null } }
       'item' {
         $z = Art $o 64 48

@@ -1,5 +1,5 @@
 // 도트 방. 초당 8장만 그리고, 탭이 가려지면 멈춘다. 행동은 서버 시각으로 정해서 보는 사람마다 같은 장면이 나온다.
-import { parse } from './sprites.js?v=5f2f73d7';
+import { parse } from './sprites.js?v=7dbbe448';
 const W = 320, H = 216, FLOOR = 92, SLOT = 14e3;
 export const POSES = [
   ['sleep', /잠|자는|잘게|자러|취침|졸|낮잠|누워|누웠|쉬는|쉴|sleep/i],
@@ -137,7 +137,7 @@ export function createRoom(canvas, layer, now = Date.now) {
     else if (p === 'putt') { const k = t % 24, sw = k < 8 ? -Math.floor(k / 3) : k < 11 ? 3 : 1; r(c, X - 5, ay + 1, 10, 3, S); r(c, X - 2, ay + 4, 4, 2, skin); for (let i = 0; i < 9; i++) r(c, X + Math.round(sw * i / 5), ay + 5 + i, 1, 1, '#dfe3ea'); r(c, X + sw * 2 - 1, y - 1, 5, 2, '#5a6884'); const bx = k < 9 ? 6 : Math.min(38, 6 + (k - 9) * 4); if (bx < 38) r(c, x + bx, y, 2, 2, '#fff'); r(c, x + 36, y, 6, 2, '#1c2944'); r(c, x + 39, y - 14, 1, 14, '#fff'); r(c, x + 40, y - 14, 6, 4, '#d8344f'); }
     else if (low) { arm(-1, 0, 5); arm(1, 0, 5); }
     else { arm(-1, step > 0 ? 1 : 0, 7); arm(1, step < 0 ? 1 : 0, 7); if (p === 'talk' && m8 < 4) hand(f > 0 ? X + 8 : X - 11, ay + 1); if (p === 'out') r(c, X + 5, ay + 7, 6, 6, '#c4603c'); }
-    if (gear.head) put(gear.head, 22, 18, hx - 11, hy - 6);
+    if (gear.head) { a.tall = Math.max(0, (art(gear.head)?.height || 0) - 18); put(gear.head, 22, 18, hx - 11, hy - 6 - a.tall); } else a.tall = 0;
     if (gear.hand) { const v = art(gear.hand); if (v) put(gear.hand, v.width, v.height, Math.round(X + 9 * f - v.width / 2), ay + 9 - v.height); }
     if (p === 'eat') { r(c, x - 5, y - 1, 10, 3, '#fff'); r(c, x - 4, y - 3, 8, 2, '#f1c453'); if (t % 6 < 3) r(c, x + 1, y - 7, 1, 3, '#fff'); }
     const e = a.wow > tick ? ['bang'] : !a.moving && EMO[p];
@@ -218,7 +218,7 @@ export function createRoom(canvas, layer, now = Date.now) {
     const taken = [], vw = canvas.parentElement.clientWidth;
     [...actors.values()].sort((a, b) => a.x - b.x).forEach(a => {
       const lying = a.act === 'sleep' && !a.moving, [bx, by] = off('bed');
-      const px = ox + (lying ? 170 + bx : a.x) * scale, py = oy + (lying ? 78 + by : a.y - 31 - (a.act === 'jump' ? 8 : 0)) * scale, w = a.el.offsetWidth, h = a.el.offsetHeight;
+      const px = ox + (lying ? 170 + bx : a.x) * scale, py = oy + (lying ? 78 + by : a.y - 31 - (a.tall ? a.tall + 3 : 0) - (a.act === 'jump' ? 8 : 0)) * scale, w = a.el.offsetWidth, h = a.el.offsetHeight;
       let x = Math.min(Math.max(6, px - w / 2), vw - w - 6), y = Math.max(54, py - h);
       for (const t of taken) if (x < t.x + t.w && x + w > t.x && y < t.y + t.h && y + h > t.y) y = Math.max(54, t.y - h - 4);
       taken.push({ x, y, w, h }); a.el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
