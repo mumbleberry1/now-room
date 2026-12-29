@@ -1,5 +1,5 @@
 // 도트 방. 초당 8장만 그리고, 탭이 가려지면 멈춘다. 행동은 서버 시각으로 정해서 보는 사람마다 같은 장면이 나온다.
-import { parse } from './sprites.js';
+import { parse } from './sprites.js?v=e06bb992';
 const W = 320, H = 216, FLOOR = 92, SLOT = 14e3;
 export const POSES = [
   ['sleep', /잠|자는|잘게|자러|취침|졸|낮잠|누워|누웠|쉬는|쉴|sleep/i],
@@ -153,14 +153,14 @@ export function createRoom(canvas, layer, now = Date.now) {
   function decide() {
     const T = now(), slot = Math.floor(T / SLOT), list = [...actors.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
     list.forEach(a => {
-      const o = R.do?.[a.id], live = o && T - o.at < 40e3 && T - o.at > -5e3; a.pair = null; a.order2 = live ? o.act : null;
+      const o = R.do?.[a.id], live = o && T - o.at < 45e3 && T - o.at > -5e3; a.pair = null; a.order2 = live ? o.act : null;
       const z = rnd(slot * 131 + a.n);
       if (live) a.next = o.act;
       else if (['mic', 'watch', 'sleep', 'out'].includes(a.pose)) a.next = a.pose;
       else if (a.pose !== 'roam' && z < .55) a.next = a.pose;
       else { a.next = FREE[Math.floor(rnd(slot * 977 + a.n * 3) * FREE.length)]; if (a.next === 'water' && !shown('plant')) a.next = 'walk'; }
     });
-    const want = list.find(a => a.order2 === 'hug' || a.order2 === 'high');
+    const want = list.find(a => ['hug', 'high', 'talk'].includes(a.order2));
     const free = list.filter(a => a === want || (!a.order2 && (want ? a.pose !== 'out' : !['mic', 'watch', 'sleep', 'out'].includes(a.pose))));
     if (free.length > 1 && (want || rnd(slot * 53) < .34)) {
       const i = want ? free.indexOf(want) : slot % free.length, a = free[i], b = free[(i + 1) % free.length], act = want ? want.order2 : PAIR[Math.floor(rnd(slot * 17) * PAIR.length)], px = 128 + Math.floor(rnd(slot * 5) * 3) * 50, g = act === 'hug' ? 6 : act === 'high' ? 9 : 12;

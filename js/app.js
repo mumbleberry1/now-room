@@ -1,7 +1,7 @@
-import { createRoom, poseOf } from './room.js';
-import { command, isRequest } from './command.js';
-import { OWNER_NAME, firebaseConfig } from './config.js';
-import { connect as fire, dayKey } from './backend.js';
+import { createRoom, poseOf } from './room.js?v=e06bb992';
+import { command, isRequest } from './command.js?v=e06bb992';
+import { OWNER_NAME, firebaseConfig } from './config.js?v=e06bb992';
+import { connect as fire, dayKey } from './backend.js?v=e06bb992';
 
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return localStorage.getItem('nowroom.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('nowroom.' + k, v); } catch { /* 저장 불가 브라우저 */ } } };
@@ -107,6 +107,13 @@ function enter(n) {
   logView(e => room.wow(e.me ? 'me' : e.uid)); menus();
 }
 
+// 앱이 프롬프트에 붙인 안내문과 하위 에이전트 보고는 보여주지 않는다
+const INNER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
+function clean(e) {
+  if (/^\s*<(task-notification|agent-message|teammate-message|cross-session-message)/.test(e.text)) return null;
+  const text = e.text.replace(INNER, '').trim(); if (!text) return null;
+  return text === e.text.trim() ? e : { ...e, text, auto: /^\[인계\]/.test(text) || undefined };
+}
 function logView(onNew) {
   let day = dayKey(api.now()), today = day, days = [day], stop, first = true;
   const list = $('#list'), open = new Set();
@@ -116,7 +123,7 @@ function logView(onNew) {
   function render(items) {
     const away = list.scrollTop > 60, before = list.scrollHeight, had = new Set([...list.children].map(x => x.dataset.id));
     const old = new Map([...list.children].map(x => [x.dataset.id, x]));
-    items.sort((a, b) => b.at - a.at);
+    items = items.map(clean).filter(Boolean).sort((a, b) => b.at - a.at);
     list.replaceChildren(...(items.length ? items.map(e => old.get(e.id) || row(e)) : [el('li', 'empty', day === today ? '오늘은 아직 기록이 없습니다.' : '남은 기록이 없습니다.')]));
     list.querySelectorAll('li[data-id]:not([data-ok])').forEach(li => { li.dataset.ok = 1; const p = li.querySelector('p'); if (p.scrollHeight > p.clientHeight + 2) { const b = el('button', 'more', '전체 보기'); b.type = 'button'; b.onclick = () => { b.textContent = p.classList.toggle('clip') ? '전체 보기' : '접기'; }; p.after(b); } });
     if (!first) { const n = items.find(e => !had.has(e.id) && !e.auto && api.now() - e.at < 20e3); if (n) onNew(n); }

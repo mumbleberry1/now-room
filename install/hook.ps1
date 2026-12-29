@@ -8,12 +8,15 @@ try {
   $j = [Text.Encoding]::UTF8.GetString($ms.ToArray()).TrimStart([char]0xFEFF) | ConvertFrom-Json
   $sid = [string]$j.session_id; if (-not $sid) { $sid = [string]$j.conversationId }
   $text = [string]$j.prompt; if ($Src -eq 'antigravity') { $text = [string]$j.lastUserInput }
+  # 앱이 앞뒤에 붙이는 안내문은 떼고 사람이 쓴 말만 남긴다
+  $text = [regex]::Replace($text, '<system-reminder>[\s\S]*?</system-reminder>', '').Trim()
   $sha = [Security.Cryptography.SHA1]::Create()
   $hash = { param($s) (([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes([string]$s)))) -replace '-', '').ToLower().Substring(0, 16) }
   $run = & $hash ($Src + $sid)
   $go = $true
   if ($Ev -eq 'prompt') {
-    if (-not $text.Trim()) { $go = $false }
+    if (-not $text) { $go = $false }
+    if ($text -match '^\s*<(task-notification|agent-message|teammate-message|cross-session-message)') { $go = $false } # 하위 에이전트 보고 등은 기록하지 않는다
     if ($Src -eq 'antigravity' -and $go) {
       # 모델을 부를 때마다 실행되므로 첫 호출만 받는다. 하위 에이전트는 AI끼리로 친다.
       if ($j.PSObject.Properties['invocationNum'] -and [int]$j.invocationNum -ne 0) { $go = $false }
@@ -23,7 +26,6 @@ try {
     $auto = $false
     if ($Ev -eq 'prompt') {
       if ($text -match '^\s*\[인계\]') { $auto = $true }
-      if ($text -match '^\s*<(task-notification|agent-message|teammate-message|cross-session-message|system-reminder)') { $auto = $true }
       if ($Src -ne 'claude' -and $env:CLAUDECODE) { $auto = $true }
       if ($j.PSObject.Properties['rootConversationId'] -and $j.rootConversationId -and $j.rootConversationId -ne $j.conversationId) { $auto = $true }
     }

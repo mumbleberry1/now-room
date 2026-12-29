@@ -9,7 +9,7 @@ ops에 쓸 수 있는 것
 {"op":"tv","v":true} {"op":"light","v":"off"} 또는 "on" {"op":"sky","v":"day"} 또는 "night" 또는 "auto"
 {"op":"weather","v":"snow"}  snow rain petal heart confetti none
 {"op":"wear","who":"상현","part":"shirt","v":"#rrggbb"}  part: shirt hair
-{"op":"do","who":"쭈댕","v":"dance"}  dance jump stretch putt sweep water look read tv eat sit wave work sleep hug high (hug와 high는 두 사람이 함께 한다)
+{"op":"do","who":"쭈댕","v":"dance"}  dance jump stretch putt sweep water look read tv eat sit wave work sleep hug high talk (hug, high, talk는 두 사람이 함께 한다)
 {"op":"remove","id":"cat-1"}
 {"op":"item","id":"eiffel","name":"에펠탑","x":60,"y":170,"s":1,"act":"still","pal":{"a":"#8a5636"},"rows":["..a..",".aaa."]}
 

@@ -38,7 +38,7 @@ function Ask-Ai([string]$prompt) {
 }
 
 $things = 'sofa wall floor rug bed desk table mat door frame curtain plant shelf monitor'.Split(' ')
-$acts = 'dance jump stretch putt sweep water look read tv eat sit wave work sleep hug high'.Split(' ')
+$acts = 'dance jump stretch putt sweep water look read tv eat sit wave work sleep hug high talk'.Split(' ')
 function Num($v, $lo, $hi, $def) { $n = 0.0; if ([double]::TryParse([string]$v, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$n)) { [int][Math]::Max($lo, [Math]::Min($hi, $n)) } else { $def } }
 function To-Patch($ops, $names) {
   $p = @{}; $n = 0
