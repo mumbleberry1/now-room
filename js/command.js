@@ -1,12 +1,13 @@
 // 방 안에서 한 말을 바로 알아듣는 부분. 못 알아들은 부탁은 null과 함께 isRequest로 구분해 AI에게 넘긴다.
-import { LIB } from './sprites.js?v=ea4d6e91';
+import { LIB } from './sprites.js?v=12a451ca';
 const COLOR = [
   ['#e23d3d', /빨강|빨간|뻘건|레드|붉은/], ['#ee8a2f', /주황|오렌지/], ['#f4cd3c', /노랑|노란|노랗|옐로/], ['#9ccf45', /연두/], ['#3f9d5a', /초록|녹색|그린/],
   ['#8cc8f0', /하늘색|하늘빛/], ['#24407e', /남색|네이비|곤색/], ['#3b74d6', /파랑|파란|파랗|블루/], ['#8a5fd0', /보라|퍼플/], ['#f28db0', /분홍|핑크/],
   ['#8a5a3a', /갈색|브라운|밤색/], ['#efe2c4', /베이지|아이보리|크림색/], ['#f5f6f8', /하양|하얀|하얗|흰|화이트/], ['#2b2d36', /검정|검은|까만|까맣|블랙/], ['#9aa1ad', /회색|그레이/], ['#5fc9b4', /민트|청록/], ['#d9ab3a', /금색|골드|황금/],
 ];
 export const THINGS = {
-  sofa: /소파|쇼파|카우치/, curtain: /커튼|창문|창틀/, wall: /벽지|벽/, floor: /바닥|마루|장판/, rug: /러그|카펫|카페트|양탄자/, bed: /침대|이불/, desk: /책상/, table: /테이블|식탁|탁자/,
+  bedframe: /침대 ?(프레임|틀)/,
+  sofa: /소파|쇼파|카우치/, curtain: /커튼|창문|창틀/, wall: /벽지|벽/, floor: /바닥|마루|장판/, rug: /러그|카펫|카페트|양탄자/, bed: /침대(?! ?(프레임|틀))|이불/, desk: /책상/, table: /테이블|식탁|탁자/,
   mat: /매트/, frame: /액자/, plant: /화분|식물/, shelf: /책장|선반/, monitor: /티비|텔레비전|tv|모니터|컴퓨터/i, door: /(?<!창)문(?=[을이은도 ]|색|짝|$)/,
 };
 const ADD = { cat: /고양이|냥이|야옹이/, dog: /강아지|멍멍이|댕댕이/, rabbit: /토끼/, tree: /트리/, cake: /케이크|케익/, balloon: /풍선/, flower: /꽃/, guitar: /기타(?![는은등])/, bear: /곰인형|곰돌이|인형/, ball: /축구공|공(?=[을 ]|$)/ };
@@ -43,6 +44,12 @@ export function command(text, { who, names, room }) {
     if (/(밤|낮)으로/.test(s)) { set('sky', /밤으로/.test(s) ? 'night' : 'day'); continue; }
     if (things.includes('monitor') && (on || off) && !col) { set('tv', on); continue; }
     if (col && /옷|셔츠|상의|머리/.test(s)) { set(`wear/${named ? names[named] : /너|네|니|상대/.test(s) ? Object.values(names).find(i => i !== who) || who : who}/${/머리/.test(s) ? 'hair' : 'shirt'}`, col); continue; }
+    const cols = COLOR.flatMap(([v, re]) => [...s.matchAll(new RegExp(re.source, 'g'))].map(m => ({ i: m.index, v }))).sort((a, b) => a.i - b.i);
+    if (cols.length > 1 && things.length) { // "소파 파란색 책상 까만색": 물건마다 바로 뒤에 나온 색
+      const at = things.map(k => ({ k, i: s.search(THINGS[k]) }));
+      for (const { k, i } of at) { const c = cols.find(c => c.i > i); if (!c) return null; set('c/' + k, c.v); if (room.hide?.[k]) set('hide/' + k, null); }
+      continue;
+    }
     if (col && things.length) { things.forEach(k => { set('c/' + k, col); if (room.hide?.[k]) set('hide/' + k, null); }); continue; }
     if (gone) {
       const its = Object.entries(room.items || {}).filter(([, i]) => i.name && s.includes(i.name)); its.forEach(([id]) => set('items/' + id, null));

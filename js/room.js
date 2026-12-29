@@ -1,5 +1,5 @@
 // 도트 방. 초당 8장만 그리고, 탭이 가려지면 멈춘다. 행동은 서버 시각으로 정해서 보는 사람마다 같은 장면이 나온다.
-import { parse } from './sprites.js?v=ea4d6e91';
+import { parse } from './sprites.js?v=12a451ca';
 const W = 320, H = 216, FLOOR = 92, SLOT = 14e3;
 export const POSES = [
   ['sleep', /잠|자는|잘게|자러|취침|졸|낮잠|누워|누웠|쉬는|쉴|sleep/i],
@@ -13,7 +13,7 @@ export const POSES = [
 ];
 // 물음이나 부탁은 '지금 하는 일'이 아니다
 export const poseOf = t => (/[?？]|(줘|해봐|주라|켜|꺼)[\s!~.ㅋㅎ]*$/.test(t || '') ? 'roam' : (POSES.find(p => p[1].test(t || '')) || ['roam'])[0]);
-const DEF = { sofa: '#3a99a0', wall: '#8fa9c9', floor: '#b9794a', rug: '#c4d2e8', bed: '#e98aa4', desk: '#8a5636', table: '#8a5636', mat: '#8f72d2', door: '#8b5a3c', frame: '#6f4630', curtain: '#f3f0e6', plant: '#4fa06a', shelf: '#6f4630', monitor: '#1c2944' };
+const DEF = { sofa: '#3a99a0', wall: '#8fa9c9', floor: '#b9794a', rug: '#c4d2e8', bed: '#e98aa4', bedframe: '#6f4630', desk: '#8a5636', table: '#8a5636', mat: '#8f72d2', door: '#8b5a3c', frame: '#6f4630', curtain: '#f3f0e6', plant: '#4fa06a', shelf: '#6f4630', monitor: '#1c2944' };
 const FREE = ['water', 'look', 'tv', 'read', 'stretch', 'dance', 'eat', 'putt', 'sweep', 'sit', 'walk', 'walk', 'work', 'jump', 'wave'];
 const PAIR = ['talk', 'talk', 'hug', 'dance', 'high'];
 const SHIRTS = ['#2c9170', '#7b5cc4', '#d08a1c', '#2f7fb8', '#b8506e', '#5f7f2c'], HAIR = ['#4a2f22', '#2a2326', '#7a4a26', '#59333c'];
@@ -54,7 +54,7 @@ export function createRoom(canvas, layer, now = Date.now) {
     door(g) { const k = col('door'); r(g, 286, 34, 28, FLOOR - 34, shade(k, .8)); r(g, 289, 37, 22, FLOOR - 37, k); r(g, 305, 64, 3, 3, '#f1c453'); },
     rug(g) { const k = col('rug'); r(g, 142, 146, 74, 34, shade(k, 1.5)); r(g, 145, 149, 68, 28, k); tile(g, 'rug', 145, 149, 68, 28); },
     mat(g) { const k = col('mat'); r(g, 88, 168, 44, 16, shade(k, .85)); r(g, 90, 170, 40, 12, k); },
-    bed(g) { const k = col('bed'); r(g, 160, 78, 60, 30, '#6f4630'); r(g, 162, 80, 56, 22, '#fff'); r(g, 178, 80, 40, 24, k); tile(g, 'bed', 181, 80, 37, 24); r(g, 178, 80, 3, 24, shade(k, 1.5)); r(g, 164, 83, 11, 14, '#e6ecf6'); },
+    bed(g) { const k = col('bed'); r(g, 160, 78, 60, 30, col('bedframe')); r(g, 162, 80, 56, 22, '#fff'); r(g, 178, 80, 40, 24, k); tile(g, 'bed', 181, 80, 37, 24); r(g, 178, 80, 3, 24, shade(k, 1.5)); r(g, 164, 83, 11, 14, '#e6ecf6'); },
     sofa(g) { const k = col('sofa'), a = shade(k, .83), b = shade(k, .69); r(g, 236, 98, 54, 16, a); r(g, 236, 112, 54, 14, k); tile(g, 'sofa', 239, 98, 48, 28); r(g, 232, 104, 7, 24, b); r(g, 287, 104, 7, 24, b); r(g, 262, 112, 1, 12, a); },
     plant(g) { const k = col('plant'); r(g, 226, 88, 6, 7, '#c4603c'); r(g, 224, 78, 4, 9, shade(k, .85)); r(g, 229, 75, 4, 12, k); },
   };

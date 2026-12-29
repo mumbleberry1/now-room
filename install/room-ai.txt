@@ -13,7 +13,7 @@
 {"say":"한국어 한 문장, 40자 이내, 방이 대답하듯 다정하고 재치 있게","ops":[...]}
 
 ops에 쓸 수 있는 것
-{"op":"color","t":"sofa","v":"#rrggbb"}  t: sofa wall floor rug bed desk table mat door frame curtain plant shelf monitor
+{"op":"color","t":"sofa","v":"#rrggbb"}  t: sofa wall floor rug bed desk table mat door frame curtain plant shelf monitor bedframe (bed는 이불, bedframe은 침대 틀)
 {"op":"hide","t":"desk"} {"op":"show","t":"desk"} {"op":"move","t":"sofa","x":-40,"y":10}  x,y는 원래 자리에서 옮긴 거리
 {"op":"tv","v":true} {"op":"light","v":"off"} 또는 "on" {"op":"sky","v":"day"} 또는 "night" 또는 "auto"
 {"op":"weather","v":"snow"}  snow rain petal heart confetti none
